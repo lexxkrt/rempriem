@@ -51,7 +51,7 @@
 - **Установка:** установщик `RemPriem-Setup-X.Y.Z.exe` из ассетов релиза скачивается в `%LOCALAPPDATA%\RemPriem\updates` (с прогресс-баром и проверкой размера), затем кнопка **«Установить обновление»** запускает его и закрывает программу; мастер установки обновляет файлы, данные в `%LOCALAPPDATA%\RemPriem` сохраняются.
 - **Ручная проверка:** «Настройки» → «О программе» → «Обновления» → **«Проверить обновления»**; рядом — ссылка «Релизы на GitHub».
 - Если интернета нет или релизов ещё нет, показывается понятное сообщение, программа продолжает работать как обычно.
-- **Публикация новых версий:** создайте тег вида `v1.0.1` и отправьте его в GitHub (`git tag v1.0.1 && git push origin v1.0.1`) — workflow `.github/workflows/release.yml` (GitHub Actions, Windows) сам соберёт `RemPriem.exe`, упакует установщик Inno Setup и опубликует релиз с вложениями `RemPriem-Setup-*.exe`, `RemPriem.exe`, `RemPriem-User-Guide.pdf`. После этого установленные копии увидят обновление при следующем запуске.
+- **Публикация новых версий:** поднимите версию в `Cargo.toml` (`version`) и в `installer\RemPriem.iss` (`MyAppVersion` и `VersionInfoVersion`), закоммитьте изменения, затем создайте тег вида `v1.0.1` и отправьте его в GitHub (`git tag v1.0.1 && git push origin v1.0.1`) — workflow `.github/workflows/release.yml` (GitHub Actions, Windows) сам соберёт `RemPriem.exe`, упакует установщик Inno Setup `RemPriem-Setup-1.0.1.exe` и опубликует релиз с вложениями `RemPriem-Setup-*.exe`, `RemPriem.exe`, `RemPriem-User-Guide.pdf`. После этого установленные копии увидят обновление при следующем запуске.
 
 ## Запуск без установки
 
