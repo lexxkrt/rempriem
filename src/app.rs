@@ -5,8 +5,8 @@ use std::time::{Duration, Instant};
 
 use chrono::{Datelike, Local};
 use eframe::egui::{
-    self, Align, Align2, CentralPanel, Color32, Context, CornerRadius, CursorIcon, FontId, Frame, Id,
-    Label, Layout, Margin, Order, RichText, Sense, Shadow, SidePanel, Stroke, StrokeKind,
+    self, Align, Align2, CentralPanel, Color32, Context, CornerRadius, CursorIcon, Frame, Id,
+    Label, Layout, Order, RichText, Sense, Shadow, SidePanel, Stroke, StrokeKind,
     Ui, Vec2,
 };
 
@@ -722,6 +722,9 @@ pub struct App {
     /// Подпись скрытой панели предупреждений (если пользователь её закрыл).
     pub alerts_dismissed_sig: Option<String>,
 
+    /// Компактный режим интерфейса (включается в «Настройках»).
+    pub compact: bool,
+
     /// Состояние автоматического обновления из GitHub Releases.
     pub update_status: UpdateStatus,
     update_tx: Sender<UpdateMsg>,
@@ -733,6 +736,9 @@ impl App {
         let ctx = &cc.egui_ctx;
         theme::install_fonts(ctx);
         let theme_mode = db.load_theme();
+        // Плотность интерфейса (компактный режим) должна быть известна до применения темы.
+        let compact = db.load_compact();
+        theme::set_compact(compact);
         let palette = theme::apply_theme(ctx, theme_mode);
         let template = db.load_template();
         let diagnostics_days = db.load_diagnostics_days();
@@ -766,6 +772,7 @@ impl App {
             last_auto_backup: None,
             // При каждом запуске приложения панель предупреждений снова открыта.
             alerts_dismissed_sig: None,
+            compact,
             update_status: UpdateStatus::Idle,
             update_tx,
             update_rx,
@@ -978,6 +985,29 @@ impl App {
         if let Err(err) = self.db.save_theme(mode) {
             self.push_toast(ToastKind::Error, err);
         }
+        ctx.request_repaint();
+    }
+
+    /// Включает или выключает компактный режим: пересчитывает стиль, шрифты и
+    /// отступы, сохраняет выбор в базе. Применяется сразу, без перезапуска.
+    pub fn set_compact(&mut self, ctx: &Context, on: bool) {
+        if self.compact == on {
+            return;
+        }
+        self.compact = on;
+        theme::set_compact(on);
+        self.palette = theme::apply_theme(ctx, self.palette.mode());
+        if let Err(err) = self.db.save_compact(on) {
+            self.push_toast(ToastKind::Error, err);
+        }
+        self.push_toast(
+            ToastKind::Info,
+            if on {
+                "Компактный режим включён: отступы и шрифты уменьшены".to_string()
+            } else {
+                "Компактный режим выключен: обычный вид".to_string()
+            },
+        );
         ctx.request_repaint();
     }
 
@@ -1822,19 +1852,19 @@ impl App {
         let mut nav_click: Option<Page> = None;
 
         SidePanel::left("main_sidebar")
-            .exact_width(236.0)
+            .exact_width(theme::dp(236.0, 204.0))
             .resizable(false)
             .show_separator_line(true)
             .frame(
                 Frame::NONE
                     .fill(p.sidebar)
-                    .inner_margin(Margin { left: 16, right: 16, top: 18, bottom: 16 }),
+                    .inner_margin(theme::pad_lrtb(16, 16, 18, 16)),
             )
             .show(ctx, |ui| {
                 // Логотип и название.
                 ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 11.0;
-                    widgets::brand_mark(ui, &p, 40.0);
+                    ui.spacing_mut().item_spacing.x = theme::dp(11.0, 8.0);
+                    widgets::brand_mark(ui, &p, theme::dp(40.0, 34.0));
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 1.0;
                         ui.label(RichText::new(APP_NAME).font(font_semibold(18.5)).color(p.text));
@@ -1846,14 +1876,14 @@ impl App {
                     });
                 });
 
-                ui.add_space(26.0);
+                ui.add_space(crate::theme::vs(26.0));
                 ui.label(
                     RichText::new("РАЗДЕЛЫ")
                         .font(font_medium(10.5))
                         .color(p.faint),
                 );
-                ui.add_space(6.0);
-                ui.spacing_mut().item_spacing.y = 4.0;
+                ui.add_space(crate::theme::vs(6.0));
+                ui.spacing_mut().item_spacing.y = theme::dp(4.0, 2.5);
 
                 let docs_active = matches!(self.page, Page::Documents | Page::DocumentEdit);
                 if draw_nav_item(
@@ -1895,7 +1925,7 @@ impl App {
                             .font(font_regular(11.0))
                             .color(p.faint),
                     );
-                    ui.add_space(8.0);
+                    ui.add_space(crate::theme::vs(8.0));
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 7.0;
                         let (dot_rect, _) =
@@ -1907,9 +1937,9 @@ impl App {
                                 .color(p.muted),
                         );
                     });
-                    ui.add_space(10.0);
+                    ui.add_space(crate::theme::vs(10.0));
                     widgets::hsep(ui, &p);
-                    ui.add_space(10.0);
+                    ui.add_space(crate::theme::vs(10.0));
                     // Редактор печатной формы открывается из «Настроек»,
                     // поэтому раздел подсвечивается и на странице шаблона.
                     if draw_nav_item(
@@ -1938,7 +1968,7 @@ impl App {
                     };
                     if let Some(text) = update_label {
                         let w = ui.available_width();
-                        ui.add_space(10.0);
+                        ui.add_space(crate::theme::vs(10.0));
                         if ui
                             .add(Btn::new(&text, BtnKind::Tint, &p).small().min_width(w))
                             .on_hover_text("Открыть «Настройки» → «О программе»")
@@ -1965,7 +1995,7 @@ impl App {
             .stroke(Stroke::new(1.0_f32, p.border_strong))
             .corner_radius(CornerRadius::same(16))
             .shadow(p.shadow)
-            .inner_margin(Margin::same(22))
+            .inner_margin(crate::theme::pad(22))
     }
 
     fn modal_backdrop(&self, ctx: &Context, p: &Palette, id: &'static str) -> bool {
@@ -2019,7 +2049,7 @@ impl App {
                         icon_rect.center() - Vec2::new(0.0, 0.5),
                         Align2::CENTER_CENTER,
                         if confirm.danger { "!" } else { "?" },
-                        FontId::new(18.0, theme::family_bold()),
+                        theme::font_bold(18.0),
                         fg,
                     );
                     ui.label(
@@ -2028,7 +2058,7 @@ impl App {
                             .color(p.text),
                     );
                 });
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
                 ui.add(
                     Label::new(
                         RichText::new(&confirm.message)
@@ -2037,11 +2067,11 @@ impl App {
                     )
                     .wrap(),
                 );
-                ui.add_space(16.0);
+                ui.add_space(crate::theme::vs(16.0));
                 // Явная высота строки кнопок: иначе right_to_left в вертикальном
                 // окне растягивает модалку на всё доступное место.
                 ui.allocate_ui_with_layout(
-                    Vec2::new(ui.available_width(), 38.0),
+                    Vec2::new(ui.available_width(), theme::dp(38.0, 32.0)),
                     Layout::right_to_left(Align::Center),
                     |ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
@@ -2119,7 +2149,7 @@ impl App {
                                 spread: 0,
                                 color: Color32::from_black_alpha(if p.dark { 100 } else { 28 }),
                             })
-                            .inner_margin(Margin::symmetric(14, 11));
+                            .inner_margin(crate::theme::pad_xy(14, 11));
                         frame.show(ui, |ui| {
                             ui.set_max_width(430.0);
                             ui.horizontal(|ui| {
@@ -2181,12 +2211,7 @@ impl eframe::App for App {
         self.sidebar(ctx, p);
 
         CentralPanel::default()
-            .frame(Frame::NONE.fill(p.bg).inner_margin(Margin {
-                left: 26,
-                right: 26,
-                top: 22,
-                bottom: 20,
-            }))
+            .frame(Frame::NONE.fill(p.bg).inner_margin(theme::pad_lrtb(26, 26, 22, 20)))
             .show(ctx, |ui| {
                 self.show_page(ui);
             });
@@ -2217,7 +2242,8 @@ fn draw_nav_item(
     badge: Option<usize>,
 ) -> egui::Response {
     let width = ui.available_width();
-    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 42.0), Sense::click());
+    let height = theme::dp(42.0, 34.0);
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, height), Sense::click());
     let response = response.on_hover_cursor(CursorIcon::PointingHand);
     if !ui.is_rect_visible(rect) {
         return response;
@@ -2235,9 +2261,10 @@ fn draw_nav_item(
         painter.rect_filled(rect, CornerRadius::same(10), bg);
     }
     if active {
+        let bar_h = (rect.height() - theme::dp(20.0, 14.0)).max(8.0);
         let bar = egui::Rect::from_min_size(
-            egui::pos2(rect.left(), rect.top() + 10.0),
-            Vec2::new(3.0, rect.height() - 20.0),
+            egui::pos2(rect.left(), rect.center().y - bar_h * 0.5),
+            Vec2::new(3.0, bar_h),
         );
         painter.rect_filled(bar, CornerRadius::same(2), p.accent);
     }
@@ -2248,7 +2275,7 @@ fn draw_nav_item(
     } else {
         p.muted
     };
-    let icon_center = egui::pos2(rect.left() + 24.0, rect.center().y);
+    let icon_center = egui::pos2(rect.left() + theme::dp(24.0, 20.0), rect.center().y);
     draw_nav_icon(painter, icon_center, icon, fg, bg);
 
     let font = if active {
@@ -2257,24 +2284,25 @@ fn draw_nav_item(
         font_medium(13.5)
     };
     // Текст выровнен по центру высоты пункта — на одной оси с иконкой.
-    let text_pos = egui::pos2(rect.left() + 44.0, rect.center().y - 0.5);
+    let text_pos = egui::pos2(rect.left() + theme::dp(44.0, 38.0), rect.center().y - 0.5);
     painter.text(text_pos, Align2::LEFT_CENTER, label, font, fg);
 
     if let Some(count) = badge {
+        let pill_size = Vec2::new(theme::dp(32.0, 28.0), theme::dp(20.0, 18.0));
         let pill = egui::Rect::from_center_size(
-            egui::pos2(rect.right() - 22.0, rect.center().y),
-            Vec2::new(32.0, 20.0),
+            egui::pos2(rect.right() - theme::dp(22.0, 19.0), rect.center().y),
+            pill_size,
         );
         painter.rect_filled(
             pill,
-            CornerRadius::same(10),
+            CornerRadius::same((pill_size.y * 0.5).round() as u8),
             if active { p.card } else { p.card_alt },
         );
         painter.text(
             pill.center() - Vec2::new(0.0, 0.5),
             Align2::CENTER_CENTER,
             count.to_string(),
-            FontId::new(11.0, theme::family_semibold()),
+            theme::font_semibold(11.0),
             if active { p.accent } else { p.muted },
         );
     }

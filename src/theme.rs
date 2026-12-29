@@ -1,3 +1,4 @@
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use eframe::egui::{
@@ -54,6 +55,78 @@ pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
         ch(a.b(), b.b()),
         ch(a.a(), b.a()),
     )
+}
+
+// ---------------------------------------------------------------------------
+// Компактный режим (плотность интерфейса)
+// ---------------------------------------------------------------------------
+
+/// Включён ли компактный режим: уменьшенные отступы, поля и шрифты,
+/// чтобы на экране помещалось больше информации.
+static COMPACT: AtomicBool = AtomicBool::new(false);
+
+pub fn compact() -> bool {
+    COMPACT.load(Ordering::Relaxed)
+}
+
+pub fn set_compact(on: bool) {
+    COMPACT.store(on, Ordering::Relaxed);
+}
+
+/// Коэффициент размеров шрифта в компактном режиме.
+pub fn font_scale() -> f32 {
+    if compact() {
+        0.92
+    } else {
+        1.0
+    }
+}
+
+/// Вертикальный отступ с учётом компактного режима (в обычном — как задано,
+/// в компактном — примерно на 38% меньше, с шагом 0,5).
+pub fn vs(size: f32) -> f32 {
+    if compact() {
+        (size * 0.62 * 2.0).round() / 2.0
+    } else {
+        size
+    }
+}
+
+fn scale_margin(n: i8) -> i8 {
+    if compact() && n > 0 {
+        (n as f32 * 0.7).round().max(1.0) as i8
+    } else {
+        n
+    }
+}
+
+/// Внутренние поля со всех сторон с учётом компактного режима.
+pub fn pad(n: i8) -> Margin {
+    Margin::same(scale_margin(n))
+}
+
+/// Внутренние поля по горизонтали и вертикали с учётом компактного режима.
+pub fn pad_xy(x: i8, y: i8) -> Margin {
+    Margin::symmetric(scale_margin(x), scale_margin(y))
+}
+
+/// Внутренние поля слева/справа/сверху/снизу с учётом компактного режима.
+pub fn pad_lrtb(l: i8, r: i8, t: i8, b: i8) -> Margin {
+    Margin {
+        left: scale_margin(l),
+        right: scale_margin(r),
+        top: scale_margin(t),
+        bottom: scale_margin(b),
+    }
+}
+
+/// Размер с учётом компактного режима: `value` обычно, `compact_value` в компактном режиме.
+pub fn dp(value: f32, compact_value: f32) -> f32 {
+    if compact() {
+        compact_value
+    } else {
+        value
+    }
 }
 
 impl Palette {
@@ -173,19 +246,19 @@ pub fn family_bold() -> FontFamily {
 }
 
 pub fn font_regular(size: f32) -> FontId {
-    FontId::new(size, family_regular())
+    FontId::new(size * font_scale(), family_regular())
 }
 
 pub fn font_medium(size: f32) -> FontId {
-    FontId::new(size, family_medium())
+    FontId::new(size * font_scale(), family_medium())
 }
 
 pub fn font_semibold(size: f32) -> FontId {
-    FontId::new(size, family_semibold())
+    FontId::new(size * font_scale(), family_semibold())
 }
 
 pub fn font_bold(size: f32) -> FontId {
-    FontId::new(size, family_bold())
+    FontId::new(size * font_scale(), family_bold())
 }
 
 fn register_font(
@@ -339,18 +412,76 @@ pub fn apply_theme(ctx: &Context, mode: ThemeMode) -> Palette {
         (TextStyle::Small, font_regular(12.0)),
         (TextStyle::Monospace, font_regular(13.0)),
     ];
+    let dense = compact();
     ctx.style_mut(|style: &mut Style| {
         style.text_styles = text_styles.into_iter().collect();
-        style.spacing.item_spacing = egui::vec2(10.0, 8.0);
-        style.spacing.button_padding = egui::vec2(14.0, 8.0);
-        style.spacing.interact_size = egui::vec2(40.0, 36.0);
-        style.spacing.window_margin = Margin::same(18);
-        style.spacing.menu_margin = Margin::same(6);
+        style.spacing.item_spacing = if dense {
+            egui::vec2(8.0, 5.0)
+        } else {
+            egui::vec2(10.0, 8.0)
+        };
+        style.spacing.button_padding = if dense {
+            egui::vec2(10.0, 5.0)
+        } else {
+            egui::vec2(14.0, 8.0)
+        };
+        style.spacing.interact_size = if dense {
+            egui::vec2(34.0, 29.0)
+        } else {
+            egui::vec2(40.0, 36.0)
+        };
+        style.spacing.window_margin = pad(18);
+        style.spacing.menu_margin = pad(6);
         style.spacing.combo_width = 180.0;
-        style.spacing.indent = 18.0;
+        style.spacing.indent = if dense { 13.0 } else { 18.0 };
         style.animation_time = 0.10;
         style.interaction.tooltip_delay = 0.35;
     });
 
     p
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compact_mode_scales_spacing_and_fonts() {
+        // Обычный режим: размеры не меняются.
+        set_compact(false);
+        assert!(!compact());
+        assert_eq!(vs(10.0), 10.0);
+        assert_eq!(dp(60.0, 46.0), 60.0);
+        assert_eq!(pad(18), Margin::same(18));
+        assert_eq!(pad_xy(12, 10), Margin::symmetric(12, 10));
+        assert!((font_regular(14.0).size - 14.0).abs() < 0.001);
+        assert!((font_semibold(13.5).size - 13.5).abs() < 0.001);
+
+        // Компактный режим: отступы, поля и шрифты уменьшаются.
+        set_compact(true);
+        assert!(compact());
+        assert_eq!(vs(10.0), 6.0);
+        assert_eq!(vs(14.0), 8.5);
+        assert_eq!(vs(2.0), 1.0);
+        assert_eq!(dp(60.0, 46.0), 46.0);
+        assert_eq!(dp(40.0, 32.0), 32.0);
+        assert_eq!(pad(18), Margin::same(13));
+        assert_eq!(pad_xy(12, 10), Margin::symmetric(8, 7));
+        assert_eq!(
+            pad_lrtb(26, 26, 22, 20),
+            Margin {
+                left: 18,
+                right: 18,
+                top: 15,
+                bottom: 14
+            }
+        );
+        assert!((font_regular(14.0).size - 14.0 * 0.92).abs() < 0.001);
+        assert!((font_bold(25.0).size - 25.0 * 0.92).abs() < 0.001);
+
+        // Возврат к обычному режиму.
+        set_compact(false);
+        assert_eq!(vs(10.0), 10.0);
+        assert!((font_regular(14.0).size - 14.0).abs() < 0.001);
+    }
 }

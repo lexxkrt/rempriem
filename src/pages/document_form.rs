@@ -1,6 +1,6 @@
 use chrono::Local;
 use eframe::egui::{
-    self, Align, Color32, CornerRadius, Frame, Label, Layout, Margin, RichText, ScrollArea, Sense,
+    self, Align, Color32, CornerRadius, Frame, Label, Layout, RichText, ScrollArea, Sense,
     Stroke, Ui, Vec2,
 };
 
@@ -79,7 +79,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             if widgets::back_link(ui, &p, "Назад к документам").clicked() {
                 action = Some(FormAction::Back);
             }
-            ui.add_space(6.0);
+            ui.add_space(crate::theme::vs(6.0));
 
             // Заголовок.
             ui.horizontal(|ui| {
@@ -120,11 +120,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 });
             });
 
-            ui.add_space(14.0);
+            ui.add_space(crate::theme::vs(14.0));
 
             if let Some(err) = form.error.clone() {
                 error_banner(ui, &p, &err);
-                ui.add_space(12.0);
+                ui.add_space(crate::theme::vs(12.0));
             }
             if let Some(alert) = form_alert {
                 let text = alert.full_text();
@@ -133,7 +133,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 } else {
                     warning_banner(ui, &p, &text);
                 }
-                ui.add_space(12.0);
+                ui.add_space(crate::theme::vs(12.0));
             }
             // Комплектация указана обобщённо («полная») — предупреждаем, что нужно расписать состав.
             if completeness_needs_details(&form.completeness) {
@@ -142,7 +142,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                     &p,
                     "В комплектации указано «полная» — распишите, что именно передано вместе с изделием: блок питания, кабели, чехол, документы и т. п.",
                 );
-                ui.add_space(12.0);
+                ui.add_space(crate::theme::vs(12.0));
             }
 
             // Строка 1: клиент и параметры документа.
@@ -170,13 +170,13 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 document_card(&mut cols[1], &p, &mut form, diagnostics_days);
             });
 
-            ui.add_space(12.0);
+            ui.add_space(crate::theme::vs(12.0));
 
             // Строка 2: изделие.
             widgets::card_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 widgets::section_heading(ui, &p, "Изделие и неисправность");
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
                 widgets::field_text(
                     ui,
                     &p,
@@ -186,7 +186,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                     &mut form.item_name,
                     "Например: Ноутбук ASUS VivoBook 15 X513EA",
                 );
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
                 ui.columns(2, |cols| {
                     widgets::field_text(
                         &mut cols[0],
@@ -219,7 +219,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                         }
                     });
                 });
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
                 ui.columns(2, |cols| {
                     widgets::field_area(
                         &mut cols[0],
@@ -242,7 +242,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                         3,
                     );
                 });
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
                 widgets::field_area(
                     ui,
                     &p,
@@ -255,12 +255,12 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 );
             });
 
-            ui.add_space(12.0);
+            ui.add_space(crate::theme::vs(12.0));
 
             // Строка 3: гарантия.
             warranty_card(ui, &p, &mut form);
 
-            ui.add_space(12.0);
+            ui.add_space(crate::theme::vs(12.0));
 
             // Строка 3б: заявка на доставку техники в ремонт с адреса клиента.
             pickup_card(
@@ -271,22 +271,22 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 known_couriers,
             );
 
-            ui.add_space(12.0);
+            ui.add_space(crate::theme::vs(12.0));
 
             // Строка 4: стоимость и таблица дополнительных услуг.
             cost_card(ui, &p, &mut form);
 
-            ui.add_space(12.0);
+            ui.add_space(crate::theme::vs(12.0));
 
             // Строка 4б: выдача из ремонта и продление гарантии.
             issue_card(ui, &p, &mut form);
 
-            ui.add_space(12.0);
+            ui.add_space(crate::theme::vs(12.0));
 
             // Строка 5: вложения.
             attachments_card(ui, &p, has_saved_id, attachments, &mut action);
 
-            ui.add_space(18.0);
+            ui.add_space(crate::theme::vs(18.0));
             let dirty = form.is_dirty();
             let is_existing = form.id.is_some();
             ui.horizontal(|ui| {
@@ -339,7 +339,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                     }
                 });
             });
-            ui.add_space(10.0);
+            ui.add_space(crate::theme::vs(10.0));
         });
 
     // Возвращаем форму и панель клиента на место, затем выполняем действие.
@@ -386,7 +386,7 @@ fn readonly_box(ui: &mut Ui, p: &Palette, text: &str, color: Color32) {
         .fill(p.input)
         .stroke(Stroke::new(1.0_f32, p.border))
         .corner_radius(CornerRadius::same(6))
-        .inner_margin(Margin::symmetric(12, 10))
+        .inner_margin(crate::theme::pad_xy(12, 10))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.add(
@@ -414,7 +414,7 @@ fn date_with_manual_field(
             ui.spacing_mut().item_spacing.x = 3.0;
             ui.label(RichText::new(label).font(font_medium(12.5)).color(p.muted));
             ui.label(RichText::new("*").font(font_semibold(13.0)).color(p.danger));
-            ui.add_space(5.0);
+            ui.add_space(crate::theme::vs(5.0));
             ui.checkbox(
                 manual,
                 RichText::new("вручную").font(font_regular(12.0)).color(p.muted),
@@ -498,7 +498,7 @@ fn client_card(
                     None
                 },
             );
-            ui.add_space(12.0);
+            ui.add_space(crate::theme::vs(12.0));
             if let Some(c) = client {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 12.0;
@@ -524,7 +524,7 @@ fn client_card(
                         );
                     });
                 });
-                ui.add_space(8.0);
+                ui.add_space(crate::theme::vs(8.0));
                 let address = if c.address.trim().is_empty() {
                     "Адрес не указан".to_string()
                 } else {
@@ -538,13 +538,13 @@ fn client_card(
                     )
                     .wrap(),
                 );
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
             } else {
                 Frame::NONE
                     .fill(p.card_alt)
                     .stroke(Stroke::new(1.0_f32, p.border))
                     .corner_radius(CornerRadius::same(10))
-                    .inner_margin(Margin::same(12))
+                    .inner_margin(crate::theme::pad(12))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.label(
@@ -552,7 +552,7 @@ fn client_card(
                                 .font(font_medium(13.0))
                                 .color(p.text),
                         );
-                        ui.add_space(2.0);
+                        ui.add_space(crate::theme::vs(2.0));
                         ui.add(
                             egui::Label::new(
                                 RichText::new(if clients.is_empty() {
@@ -566,7 +566,7 @@ fn client_card(
                             .wrap(),
                         );
                     });
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
             }
 
             // Кнопки выбора: встроенный список клиентов и встроенная форма нового клиента.
@@ -632,12 +632,12 @@ fn client_card(
 
             // Встроенный поиск и список клиентов.
             if panel.list_open {
-                ui.add_space(8.0);
+                ui.add_space(crate::theme::vs(8.0));
                 Frame::NONE
                     .fill(p.card_alt)
                     .stroke(Stroke::new(1.0_f32, p.border))
                     .corner_radius(CornerRadius::same(10))
-                    .inner_margin(Margin::same(10))
+                    .inner_margin(crate::theme::pad(10))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         widgets::search_input(
@@ -648,7 +648,7 @@ fn client_card(
                             "Поиск по ФИО, телефону или адресу…",
                             ui.available_width(),
                         );
-                        ui.add_space(6.0);
+                        ui.add_space(crate::theme::vs(6.0));
                         let query = panel.search.trim().to_lowercase();
                         let filtered: Vec<&Client> = clients
                             .iter()
@@ -699,12 +699,12 @@ fn client_card(
 
             // Встроенная форма нового клиента.
             if panel.new_open {
-                ui.add_space(8.0);
+                ui.add_space(crate::theme::vs(8.0));
                 Frame::NONE
                     .fill(p.card_alt)
                     .stroke(Stroke::new(1.0_f32, p.border))
                     .corner_radius(CornerRadius::same(10))
-                    .inner_margin(Margin::same(12))
+                    .inner_margin(crate::theme::pad(12))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.label(
@@ -712,7 +712,7 @@ fn client_card(
                                 .font(font_semibold(13.5))
                                 .color(p.text),
                         );
-                        ui.add_space(8.0);
+                        ui.add_space(crate::theme::vs(8.0));
                         widgets::field_text(
                             ui,
                             p,
@@ -722,7 +722,7 @@ fn client_card(
                             &mut panel.new_form.full_name,
                             "Иванов Иван Иванович",
                         );
-                        ui.add_space(8.0);
+                        ui.add_space(crate::theme::vs(8.0));
                         widgets::field_phone(
                             ui,
                             p,
@@ -732,7 +732,7 @@ fn client_card(
                             &mut panel.new_form.phone,
                             "+7 (900) 123-45-67",
                         );
-                        ui.add_space(8.0);
+                        ui.add_space(crate::theme::vs(8.0));
                         widgets::field_text(
                             ui,
                             p,
@@ -743,7 +743,7 @@ fn client_card(
                             "Город, улица, дом, квартира",
                         );
                         if let Some(err) = &panel.error {
-                            ui.add_space(6.0);
+                            ui.add_space(crate::theme::vs(6.0));
                             ui.add(
                                 Label::new(
                                     RichText::new(err)
@@ -753,7 +753,7 @@ fn client_card(
                                 .wrap(),
                             );
                         }
-                        ui.add_space(10.0);
+                        ui.add_space(crate::theme::vs(10.0));
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 8.0;
                             if ui
@@ -772,12 +772,12 @@ fn client_card(
 
             // Встроенная форма редактирования выбранного клиента.
             if panel.edit_open && client.is_some() {
-                ui.add_space(8.0);
+                ui.add_space(crate::theme::vs(8.0));
                 Frame::NONE
                     .fill(p.card_alt)
                     .stroke(Stroke::new(1.0_f32, mix(p.border, p.accent, 0.35)))
                     .corner_radius(CornerRadius::same(10))
-                    .inner_margin(Margin::same(12))
+                    .inner_margin(crate::theme::pad(12))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.label(
@@ -785,7 +785,7 @@ fn client_card(
                                 .font(font_semibold(13.5))
                                 .color(p.text),
                         );
-                        ui.add_space(8.0);
+                        ui.add_space(crate::theme::vs(8.0));
                         widgets::field_text(
                             ui,
                             p,
@@ -795,7 +795,7 @@ fn client_card(
                             &mut panel.edit_form.full_name,
                             "Иванов Иван Иванович",
                         );
-                        ui.add_space(8.0);
+                        ui.add_space(crate::theme::vs(8.0));
                         widgets::field_phone(
                             ui,
                             p,
@@ -805,7 +805,7 @@ fn client_card(
                             &mut panel.edit_form.phone,
                             "+7 (900) 123-45-67",
                         );
-                        ui.add_space(8.0);
+                        ui.add_space(crate::theme::vs(8.0));
                         widgets::field_text(
                             ui,
                             p,
@@ -816,7 +816,7 @@ fn client_card(
                             "Город, улица, дом, квартира",
                         );
                         if let Some(err) = &panel.edit_error {
-                            ui.add_space(6.0);
+                            ui.add_space(crate::theme::vs(6.0));
                             ui.add(
                                 Label::new(
                                     RichText::new(err)
@@ -826,7 +826,7 @@ fn client_card(
                                 .wrap(),
                             );
                         }
-                        ui.add_space(10.0);
+                        ui.add_space(crate::theme::vs(10.0));
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 8.0;
                             if ui
@@ -851,7 +851,7 @@ fn document_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState, diagnostics_
         ui.set_width(ui.available_width());
         ui.set_min_height(168.0);
         widgets::section_heading(ui, p, "Документ");
-        ui.add_space(12.0);
+        ui.add_space(crate::theme::vs(12.0));
         ui.columns(2, |cols| {
             widgets::field_text(
                 &mut cols[0],
@@ -872,7 +872,7 @@ fn document_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState, diagnostics_
                 "ДД.ММ.ГГГГ",
             );
         });
-        ui.add_space(10.0);
+        ui.add_space(crate::theme::vs(10.0));
         ui.columns(2, |cols| {
             cols[0].set_width(cols[0].available_width());
             cols[1].set_width(cols[1].available_width());
@@ -934,11 +934,11 @@ fn document_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState, diagnostics_
 
         // Информирование клиента о готовности — только для статуса «Готов к выдаче».
         if form.status == DocStatus::Ready {
-            ui.add_space(12.0);
+            ui.add_space(crate::theme::vs(12.0));
             informing_panel(ui, p, form);
         }
 
-        ui.add_space(8.0);
+        ui.add_space(crate::theme::vs(8.0));
         let sep = system_date_separator();
         ui.add(
             Label::new(
@@ -973,7 +973,7 @@ fn informing_panel(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
         .fill(fill)
         .stroke(Stroke::new(1.0_f32, border))
         .corner_radius(CornerRadius::same(10))
-        .inner_margin(Margin::symmetric(14, 12))
+        .inner_margin(crate::theme::pad_xy(14, 12))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
@@ -1000,7 +1000,7 @@ fn informing_panel(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
                     widgets::badge(ui, badge_text, bfg, bbg);
                 });
             });
-            ui.add_space(8.0);
+            ui.add_space(crate::theme::vs(8.0));
             ui.columns(2, |cols| {
                 cols[0].vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 6.0;
@@ -1082,7 +1082,7 @@ fn warranty_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
                 }
             });
         });
-        ui.add_space(8.0);
+        ui.add_space(crate::theme::vs(8.0));
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 10.0;
             ui.label(
@@ -1109,7 +1109,7 @@ fn warranty_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
         });
 
         if form.is_warranty {
-            ui.add_space(12.0);
+            ui.add_space(crate::theme::vs(12.0));
             ui.columns(3, |cols| {
                 cols[0].vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 6.0;
@@ -1158,7 +1158,7 @@ fn warranty_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
 
             // Справка: действует ли гарантия на дату приёма.
             if let Some((text, valid)) = warranty_validity_note(form) {
-                ui.add_space(8.0);
+                ui.add_space(crate::theme::vs(8.0));
                 Frame::NONE
                     .fill(if valid { p.success_soft } else { p.warning_soft })
                     .stroke(Stroke::new(
@@ -1170,7 +1170,7 @@ fn warranty_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
                         ),
                     ))
                     .corner_radius(CornerRadius::same(8))
-                    .inner_margin(Margin::symmetric(12, 8))
+                    .inner_margin(crate::theme::pad_xy(12, 8))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.label(
@@ -1180,7 +1180,7 @@ fn warranty_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
                         );
                     });
             }
-            ui.add_space(6.0);
+            ui.add_space(crate::theme::vs(6.0));
             ui.add(
                 Label::new(
                     RichText::new(format!(
@@ -1273,7 +1273,7 @@ fn pickup_card(
                 }
             });
         });
-        ui.add_space(8.0);
+        ui.add_space(crate::theme::vs(8.0));
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 10.0;
             ui.label(
@@ -1317,7 +1317,7 @@ fn pickup_card(
         });
 
         if form.pickup_required {
-            ui.add_space(12.0);
+            ui.add_space(crate::theme::vs(12.0));
             ui.columns(3, |cols| {
                 cols[0].vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 6.0;
@@ -1385,7 +1385,7 @@ fn pickup_card(
                     );
                 });
             });
-            ui.add_space(10.0);
+            ui.add_space(crate::theme::vs(10.0));
             ui.columns(2, |cols| {
                 cols[0].vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 6.0;
@@ -1424,7 +1424,7 @@ fn pickup_card(
                                 .fill(p.card)
                                 .stroke(Stroke::new(1.0_f32, p.border_strong))
                                 .corner_radius(CornerRadius::same(8))
-                                .inner_margin(Margin::same(4))
+                                .inner_margin(crate::theme::pad(4))
                                 .show(ui, |ui| {
                                     ui.set_width(ui.available_width());
                                     ui.spacing_mut().item_spacing.y = 2.0;
@@ -1459,7 +1459,7 @@ fn pickup_card(
                     "Например: позвонить за 30 минут, забрать блок питания",
                 );
             });
-            ui.add_space(10.0);
+            ui.add_space(crate::theme::vs(10.0));
             ui.add(
                 Label::new(
                     RichText::new(
@@ -1490,7 +1490,7 @@ fn table_text_input(
             .text_color(p.text)
             .background_color(p.input)
             .hint_text(RichText::new(hint).font(font_regular(13.5)).color(p.faint))
-            .margin(Margin::symmetric(10, 8))
+            .margin(crate::theme::pad_xy(10, 8))
             .desired_width(text_w.max(30.0)),
     )
 }
@@ -1529,7 +1529,7 @@ fn cost_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
                 });
             }
         });
-        ui.add_space(10.0);
+        ui.add_space(crate::theme::vs(10.0));
         ui.columns(3, |cols| {
             cols[0].vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 6.0;
@@ -1565,7 +1565,7 @@ fn cost_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
                     .fill(p.accent_soft)
                     .stroke(Stroke::new(1.0_f32, mix(p.accent_soft, p.accent, 0.35)))
                     .corner_radius(CornerRadius::same(8))
-                    .inner_margin(Margin::symmetric(12, 10))
+                    .inner_margin(crate::theme::pad_xy(12, 10))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         let text = balance.clone().unwrap_or_else(|| "—".to_string());
@@ -1578,7 +1578,7 @@ fn cost_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
         // -------------------------------------------------------------------
         // Таблица дополнительных услуг: услуга — стоимость.
         // -------------------------------------------------------------------
-        ui.add_space(14.0);
+        ui.add_space(crate::theme::vs(14.0));
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             ui.label(
@@ -1601,7 +1601,7 @@ fn cost_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
                 }
             });
         });
-        ui.add_space(6.0);
+        ui.add_space(crate::theme::vs(6.0));
 
         let total_w = ui.available_width();
         let gap = 8.0_f32;
@@ -1617,7 +1617,7 @@ fn cost_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
                 .fill(p.card_alt)
                 .stroke(Stroke::new(1.0_f32, p.border))
                 .corner_radius(CornerRadius::same(10))
-                .inner_margin(Margin::symmetric(12, 10))
+                .inner_margin(crate::theme::pad_xy(12, 10))
                 .show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.add(
@@ -1660,7 +1660,7 @@ fn cost_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
                 head(ui, "СТОИМОСТЬ, ₽", amt_w, true);
                 ui.allocate_exact_size(Vec2::new(del_w, 16.0), Sense::hover());
             });
-            ui.add_space(4.0);
+            ui.add_space(crate::theme::vs(4.0));
 
             let mut remove: Option<usize> = None;
             for (idx, item) in form.extra_items.iter_mut().enumerate() {
@@ -1702,7 +1702,7 @@ fn cost_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
             if let Some(i) = remove {
                 form.extra_items.remove(i);
             }
-            ui.add_space(2.0);
+            ui.add_space(crate::theme::vs(2.0));
             ui.horizontal(|ui| {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let (total_text, total_color) = if extra_invalid {
@@ -1719,7 +1719,7 @@ fn cost_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
             });
         }
 
-        ui.add_space(8.0);
+        ui.add_space(crate::theme::vs(8.0));
         let hint = if form.is_warranty {
             "Приём по гарантии: стоимость ремонта — 0 ₽, в таблице дополнительных услуг укажите оплату услуг, не входящих в гарантию (доставка, чистка, настройка и т. п.). «К оплате при выдаче» = доп. услуги − предоплата."
         } else {
@@ -1745,7 +1745,7 @@ fn issue_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
                 }
             });
         });
-        ui.add_space(10.0);
+        ui.add_space(crate::theme::vs(10.0));
         ui.columns(2, |cols| {
             cols[0].vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 6.0;
@@ -1785,12 +1785,12 @@ fn issue_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
         // Продление гарантии на время ремонта (только для гарантийного ремонта).
         if form.is_warranty {
             if let Some((text, issued_known)) = warranty_extension_note(form) {
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
                 Frame::NONE
                     .fill(p.success_soft)
                     .stroke(Stroke::new(1.0_f32, mix(p.success_soft, p.success, 0.4)))
                     .corner_radius(CornerRadius::same(8))
-                    .inner_margin(Margin::symmetric(12, 8))
+                    .inner_margin(crate::theme::pad_xy(12, 8))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.add(
@@ -1803,7 +1803,7 @@ fn issue_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
                         );
                     });
                 if !issued_known {
-                    ui.add_space(4.0);
+                    ui.add_space(crate::theme::vs(4.0));
                     ui.label(
                         RichText::new("Дата выдачи не указана — расчёт показан на сегодняшнюю дату.")
                             .font(font_regular(11.5))
@@ -1897,7 +1897,7 @@ fn attachments_card(
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
             widgets::section_heading(ui, p, "Вложения");
-            ui.add_space(2.0);
+            ui.add_space(crate::theme::vs(2.0));
             widgets::badge(
                 ui,
                 &format!("Файлов: {}", attachments.len()),
@@ -1928,7 +1928,7 @@ fn attachments_card(
                 }
             });
         });
-        ui.add_space(4.0);
+        ui.add_space(crate::theme::vs(4.0));
 
         if !has_doc {
             ui.add(
@@ -1953,13 +1953,13 @@ fn attachments_card(
                 .wrap(),
             );
         } else {
-            ui.add_space(4.0);
+            ui.add_space(crate::theme::vs(4.0));
             for (idx, att) in attachments.iter().enumerate() {
                 Frame::NONE
                     .fill(p.card_alt)
                     .stroke(Stroke::new(1.0_f32, p.border))
                     .corner_radius(CornerRadius::same(10))
-                    .inner_margin(Margin::symmetric(12, 8))
+                    .inner_margin(crate::theme::pad_xy(12, 8))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
@@ -2013,9 +2013,9 @@ fn attachments_card(
                             });
                         });
                     });
-                ui.add_space(6.0);
+                ui.add_space(crate::theme::vs(6.0));
             }
-            ui.add_space(2.0);
+            ui.add_space(crate::theme::vs(2.0));
             ui.label(
                 RichText::new(
                     "Файлы копируются в папку вложений рядом с базой данных. Кнопка «Открыть» запускает файл программой по умолчанию.",

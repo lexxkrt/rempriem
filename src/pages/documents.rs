@@ -1,6 +1,6 @@
 use chrono::Local;
 use eframe::egui::{
-    self, Align, Align2, Color32, CornerRadius, CursorIcon, FontId, Frame, Label, Layout, Margin,
+    self, Align, Align2, Color32, CornerRadius, CursorIcon, Frame, Label, Layout,
     RichText, Sense, Stroke, StrokeKind, Ui, Vec2,
 };
 use egui_extras::{Column, TableBuilder, TableRow};
@@ -123,7 +123,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         }
     });
 
-    ui.add_space(14.0);
+    ui.add_space(crate::theme::vs(14.0));
 
     // -----------------------------------------------------------------------
     // Панель уведомлений (закрываемая): ремонты «Готов к выдаче» без
@@ -143,18 +143,19 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             .fill(fill)
             .stroke(Stroke::new(1.0_f32, border))
             .corner_radius(CornerRadius::same(12))
-            .inner_margin(Margin::same(14))
+            .inner_margin(crate::theme::pad(14))
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
-                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::hover());
-                    ui.painter().circle_filled(rect.center(), 11.0, accent);
+                    let icon_size = crate::theme::dp(22.0, 18.0);
+                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(icon_size), Sense::hover());
+                    ui.painter().circle_filled(rect.center(), icon_size * 0.5, accent);
                     ui.painter().text(
                         rect.center() - Vec2::new(0.0, 0.75),
                         Align2::CENTER_CENTER,
                         "!",
-                        FontId::new(14.0, crate::theme::family_bold()),
+                        crate::theme::font_bold(14.0),
                         Color32::WHITE,
                     );
                     ui.label(
@@ -169,7 +170,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                         {
                             action_dismiss_alerts = true;
                         }
-                        ui.add_space(4.0);
+                        ui.add_space(crate::theme::vs(4.0));
                         if any_warranty {
                             ui.label(
                                 RichText::new(format!(
@@ -190,7 +191,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                         }
                     });
                 });
-                ui.add_space(6.0);
+                ui.add_space(crate::theme::vs(6.0));
 
                 // 1. Ремонты со статусом «Готов к выдаче», клиент ещё не проинформирован.
                 for dc in &ready_uninformed {
@@ -233,7 +234,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                             );
                         });
                     });
-                    ui.add_space(2.0);
+                    ui.add_space(crate::theme::vs(2.0));
                 }
 
                 // 2. Контроль срока гарантийного ремонта.
@@ -286,10 +287,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                             );
                         });
                     });
-                    ui.add_space(2.0);
+                    ui.add_space(crate::theme::vs(2.0));
                 }
             });
-        ui.add_space(12.0);
+        ui.add_space(crate::theme::vs(12.0));
     }
 
     // -----------------------------------------------------------------------
@@ -311,9 +312,12 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         }
     });
 
-    ui.add_space(8.0);
+    ui.add_space(crate::theme::vs(8.0));
     ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = Vec2::new(8.0, 6.0);
+        ui.spacing_mut().item_spacing = Vec2::new(
+            crate::theme::dp(8.0, 6.0),
+            crate::theme::dp(6.0, 5.0),
+        );
         if widgets::chip(ui, &p, "Все", total, app.doc_status_filter.is_none()).clicked() {
             action_filter = Some(None);
         }
@@ -325,7 +329,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         }
     });
 
-    ui.add_space(12.0);
+    ui.add_space(crate::theme::vs(12.0));
 
     // -----------------------------------------------------------------------
     // Содержимое: таблица или пустые состояния
@@ -336,26 +340,26 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             .fill(p.card)
             .stroke(Stroke::new(1.0_f32, p.border))
             .corner_radius(CornerRadius::same(14))
-            .inner_margin(Margin::same(20))
+            .inner_margin(crate::theme::pad(20))
             .show(ui, |ui| {
                 ui.set_min_height(height - 42.0);
                 ui.set_width(ui.available_width());
                 ui.vertical_centered(|ui| {
-                    ui.add_space(52.0);
+                    ui.add_space(crate::theme::vs(52.0));
                     empty_documents_art(ui, &p);
-                    ui.add_space(16.0);
+                    ui.add_space(crate::theme::vs(16.0));
                     ui.label(
                         RichText::new("Пока нет документов приёма")
                             .font(font_semibold(19.0))
                             .color(p.text),
                     );
-                    ui.add_space(4.0);
+                    ui.add_space(crate::theme::vs(4.0));
                     ui.label(
                         RichText::new("Создайте первый документ — выберите клиента, опишите изделие и распечатайте квитанцию.")
                             .font(font_regular(13.5))
                             .color(p.muted),
                     );
-                    ui.add_space(18.0);
+                    ui.add_space(crate::theme::vs(18.0));
                     ui.horizontal(|ui| {
                         let buttons_w = 370.0;
                         ui.add_space(((ui.available_width() - buttons_w) * 0.5).max(0.0));
@@ -407,24 +411,24 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 .fill(p.card)
                 .stroke(Stroke::new(1.0_f32, p.border))
                 .corner_radius(CornerRadius::same(14))
-                .inner_margin(Margin::same(20))
+                .inner_margin(crate::theme::pad(20))
                 .show(ui, |ui| {
                     ui.set_min_height(230.0);
                     ui.set_width(ui.available_width());
                     ui.vertical_centered(|ui| {
-                        ui.add_space(44.0);
+                        ui.add_space(crate::theme::vs(44.0));
                         ui.label(
                             RichText::new("Ничего не найдено")
                                 .font(font_semibold(17.0))
                                 .color(p.text),
                         );
-                        ui.add_space(4.0);
+                        ui.add_space(crate::theme::vs(4.0));
                         ui.label(
                             RichText::new("Попробуйте изменить поисковый запрос или сбросить фильтр по статусу.")
                                 .font(font_regular(13.0))
                                 .color(p.muted),
                         );
-                        ui.add_space(14.0);
+                        ui.add_space(crate::theme::vs(14.0));
                         if ui.add(Btn::new("Сбросить поиск и фильтры", BtnKind::Secondary, &p)).clicked() {
                             action_reset_filters = true;
                         }
@@ -435,14 +439,14 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 .fill(p.card)
                 .stroke(Stroke::new(1.0_f32, p.border))
                 .corner_radius(CornerRadius::same(14))
-                .inner_margin(Margin { left: 16, right: 16, top: 8, bottom: 8 })
+                .inner_margin(crate::theme::pad_lrtb(16, 16, 8, 8))
                 .show(ui, |ui| {
                     // Высота области прокрутки строк = оставшаяся высота внутри рамки
                     // минус шапка таблицы (40) и небольшой зазор. Шапка рисуется отдельно
                     // над областью прокрутки, поэтому раньше таблица выходила за край окна
                     // и нижняя строка не была видна.
-                    let header_h = 40.0_f32;
-                    let table_height = (ui.available_height() - header_h - 6.0).max(120.0);
+                    let header_h = crate::theme::dp(40.0, 32.0);
+                    let table_height = (ui.available_height() - header_h - crate::theme::dp(6.0, 4.0)).max(120.0);
                     // Ширины колонок подстраиваются под ширину окна: на узком окне
                     // таблица целиком помещается по горизонтали, колонки не обрезаются.
                     let table_w = ui.available_width().max(200.0);
@@ -503,7 +507,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                     });
 
                     table.body(|body| {
-                        body.rows(60.0, filtered.len(), |mut row: TableRow<'_, '_>| {
+                        body.rows(crate::theme::dp(60.0, 46.0), filtered.len(), |mut row: TableRow<'_, '_>| {
                             let dc = filtered[row.index()];
                             let id = dc.doc.id;
 
@@ -753,11 +757,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
 fn cell_two_lines(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     let w = ui.available_width().max(40.0);
     ui.allocate_ui_with_layout(
-        Vec2::new(w, 40.0),
+        Vec2::new(w, crate::theme::dp(40.0, 30.0)),
         Layout::top_down(Align::LEFT),
         |ui| {
             ui.set_width(w);
-            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.spacing_mut().item_spacing.y = crate::theme::dp(2.0, 1.0);
             add(ui);
         },
     );

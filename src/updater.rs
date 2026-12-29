@@ -471,25 +471,25 @@ mod tests {
     #[test]
     fn release_json_parsing() {
         let json = r#"{
-            "tag_name": "v1.2.0",
-            "name": "РемПриём 1.2.0",
+            "tag_name": "v9.2.0",
+            "name": "РемПриём 9.2.0",
             "body": "Что нового:\r\n- исправления",
-            "html_url": "https://github.com/lexxkrt/rempriem/releases/tag/v1.2.0",
+            "html_url": "https://github.com/lexxkrt/rempriem/releases/tag/v9.2.0",
             "published_at": "2026-12-29T10:00:00Z",
             "assets": [
                 {"name": "RemPriem.exe", "browser_download_url": "https://example.com/RemPriem.exe", "size": 100},
-                {"name": "RemPriem-Setup-1.2.0.exe", "browser_download_url": "https://example.com/RemPriem-Setup-1.2.0.exe", "size": 8400000}
+                {"name": "RemPriem-Setup-9.2.0.exe", "browser_download_url": "https://example.com/RemPriem-Setup-9.2.0.exe", "size": 8400000}
             ]
         }"#;
         let info = parse_release_json(json).unwrap();
-        assert_eq!(info.version, "1.2.0");
-        assert_eq!(info.tag, "v1.2.0");
-        assert_eq!(info.name, "РемПриём 1.2.0");
+        assert_eq!(info.version, "9.2.0");
+        assert_eq!(info.tag, "v9.2.0");
+        assert_eq!(info.name, "РемПриём 9.2.0");
         assert!(info.notes.contains("исправления"));
-        assert_eq!(info.asset_name.as_deref(), Some("RemPriem-Setup-1.2.0.exe"));
+        assert_eq!(info.asset_name.as_deref(), Some("RemPriem-Setup-9.2.0.exe"));
         assert_eq!(
             info.asset_url.as_deref(),
-            Some("https://example.com/RemPriem-Setup-1.2.0.exe")
+            Some("https://example.com/RemPriem-Setup-9.2.0.exe")
         );
         assert_eq!(info.asset_size, Some(8_400_000));
         assert_eq!(release_date(&info.published_at), format_date_short(NaiveDate::from_ymd_opt(2026, 12, 29).unwrap()));

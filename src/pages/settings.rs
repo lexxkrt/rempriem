@@ -2,7 +2,7 @@ use std::fs;
 use std::time::Duration;
 
 use eframe::egui::{
-    self, pos2, Align, Align2, Color32, CornerRadius, CursorIcon, Frame, Label, Layout, Margin,
+    self, pos2, Align, Align2, Color32, CornerRadius, CursorIcon, Frame, Label, Layout,
     Response, RichText, ScrollArea, Sense, Stroke, StrokeKind, Ui, Vec2,
 };
 
@@ -23,6 +23,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
     let ctx = ui.ctx().clone();
     let mut theme_action: Option<ThemeMode> = None;
+    let mut compact_action: Option<bool> = None;
     let mut open_db_folder = false;
     let mut open_backup_folder = false;
     let mut open_auto_folder = false;
@@ -47,7 +48,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         "Оформление, сроки, локальные данные и сведения о программе",
         |_ui| {},
     );
-    ui.add_space(16.0);
+    ui.add_space(crate::theme::vs(16.0));
 
     let db_path_text = app.db_path.display().to_string();
     let db_size = fs::metadata(&app.db_path)
@@ -89,18 +90,18 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                         widgets::card_frame(&p).show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             widgets::section_heading(ui, &p, "Оформление");
-                            ui.add_space(2.0);
+                            ui.add_space(crate::theme::vs(2.0));
                             ui.add(
                                 Label::new(
                                     RichText::new(
-                                        "Выберите тему интерфейса. Изменение применяется сразу и запоминается для следующих запусков.",
+                                        "Выберите тему интерфейса и плотность. Изменения применяются сразу и запоминаются для следующих запусков.",
                                     )
                                     .font(font_regular(12.5))
                                     .color(p.muted),
                                 )
                                 .wrap(),
                             );
-                            ui.add_space(14.0);
+                            ui.add_space(crate::theme::vs(14.0));
                             ui.columns(2, |cols| {
                                 let dark_active = app.palette.dark;
                                 if theme_tile(&mut cols[0], &p, ThemeMode::Dark, dark_active)
@@ -114,15 +115,61 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                     theme_action = Some(ThemeMode::Light);
                                 }
                             });
-                            ui.add_space(10.0);
+                            ui.add_space(crate::theme::vs(12.0));
+                            // Компактный режим: плотная вёрстка — меньше отступов и полей.
+                            Frame::NONE
+                                .fill(if app.compact { p.accent_soft } else { p.card_alt })
+                                .stroke(Stroke::new(
+                                    1.0_f32,
+                                    if app.compact {
+                                        mix(p.accent_soft, p.accent, 0.5)
+                                    } else {
+                                        p.border
+                                    },
+                                ))
+                                .corner_radius(CornerRadius::same(10))
+                                .inner_margin(crate::theme::pad_xy(12, 10))
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    ui.horizontal(|ui| {
+                                        ui.spacing_mut().item_spacing.x = 12.0;
+                                        let mut on = app.compact;
+                                        if widgets::switch(ui, &p, &mut on)
+                                            .on_hover_text("Включить или выключить компактный режим")
+                                            .changed()
+                                        {
+                                            compact_action = Some(on);
+                                        }
+                                        ui.vertical(|ui| {
+                                            ui.spacing_mut().item_spacing.y = 2.0;
+                                            ui.label(
+                                                RichText::new("Компактный режим")
+                                                    .font(font_semibold(14.0))
+                                                    .color(p.text),
+                                            );
+                                            ui.add(
+                                                Label::new(
+                                                    RichText::new(
+                                                        "Меньше отступов, компактнее поля, кнопки и строки таблиц — на экране помещается больше документов и данных карточки. Шрифты чуть меньше, читаемость сохраняется.",
+                                                    )
+                                                    .font(font_regular(12.0))
+                                                    .color(p.muted),
+                                                )
+                                                .wrap(),
+                                            );
+                                        });
+                                    });
+                                });
+                            ui.add_space(crate::theme::vs(10.0));
                             ui.horizontal(|ui| {
                                 ui.spacing_mut().item_spacing.x = 6.0;
                                 let (dot, _) = ui.allocate_exact_size(Vec2::splat(8.0), Sense::hover());
                                 ui.painter().circle_filled(dot.center(), 4.0, p.success);
                                 ui.label(
                                     RichText::new(format!(
-                                        "Активна: {} тема",
-                                        if app.palette.dark { "тёмная" } else { "светлая" }
+                                        "Активна: {} тема{}",
+                                        if app.palette.dark { "тёмная" } else { "светлая" },
+                                        if app.compact { " · компактный режим" } else { "" }
                                     ))
                                     .font(font_medium(12.5))
                                     .color(p.muted),
@@ -130,7 +177,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                             });
                         });
 
-                        ui.add_space(16.0);
+                        ui.add_space(crate::theme::vs(16.0));
 
                         // Печатная форма (редактор шаблона открывается отсюда).
                         widgets::card_frame(&p).show(ui, |ui| {
@@ -170,7 +217,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                     );
                                 });
                             });
-                            ui.add_space(12.0);
+                            ui.add_space(crate::theme::vs(12.0));
                             if ui
                                 .add(Btn::new(
                                     "Изменить печатную форму",
@@ -184,7 +231,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                             {
                                 open_template = true;
                             }
-                            ui.add_space(6.0);
+                            ui.add_space(crate::theme::vs(6.0));
                             ui.add(
                                 Label::new(
                                     RichText::new(
@@ -197,13 +244,13 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                             );
                         });
 
-                        ui.add_space(16.0);
+                        ui.add_space(crate::theme::vs(16.0));
 
                         // Сроки диагностики и гарантийного ремонта.
                         widgets::card_frame(&p).show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             widgets::section_heading(ui, &p, "Сроки и гарантия");
-                            ui.add_space(2.0);
+                            ui.add_space(crate::theme::vs(2.0));
                             ui.add(
                                 Label::new(
                                     RichText::new(
@@ -214,7 +261,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                 )
                                 .wrap(),
                             );
-                            ui.add_space(14.0);
+                            ui.add_space(crate::theme::vs(14.0));
 
                             setting_row(
                                 ui,
@@ -231,9 +278,9 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                 },
                             );
 
-                            ui.add_space(10.0);
+                            ui.add_space(crate::theme::vs(10.0));
                             widgets::hsep(ui, &p);
-                            ui.add_space(12.0);
+                            ui.add_space(crate::theme::vs(12.0));
 
                             setting_row(
                                 ui,
@@ -252,7 +299,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                 },
                             );
 
-                            ui.add_space(10.0);
+                            ui.add_space(crate::theme::vs(10.0));
                             ui.horizontal_wrapped(|ui| {
                                 ui.spacing_mut().item_spacing = Vec2::new(8.0, 6.0);
                                 widgets::badge(
@@ -272,7 +319,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                             });
                         });
 
-                        ui.add_space(16.0);
+                        ui.add_space(crate::theme::vs(16.0));
 
                         // О программе.
                         widgets::card_frame(&p).show(ui, |ui| {
@@ -302,7 +349,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                     );
                                 });
                             });
-                            ui.add_space(12.0);
+                            ui.add_space(crate::theme::vs(12.0));
                             ui.add(
                                 Label::new(
                                     RichText::new(
@@ -313,9 +360,9 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                 )
                                 .wrap(),
                             );
-                            ui.add_space(12.0);
+                            ui.add_space(crate::theme::vs(12.0));
                             widgets::hsep(ui, &p);
-                            ui.add_space(12.0);
+                            ui.add_space(crate::theme::vs(12.0));
                             update_section(
                                 ui,
                                 &p,
@@ -326,9 +373,9 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                 &mut update_install,
                                 &mut update_open,
                             );
-                            ui.add_space(12.0);
+                            ui.add_space(crate::theme::vs(12.0));
                             widgets::hsep(ui, &p);
-                            ui.add_space(12.0);
+                            ui.add_space(crate::theme::vs(12.0));
                             for line in [
                                 "Локальная база SQLite — данные и вложения не покидают компьютер",
                                 "Гарантийный ремонт: дата продажи, срок и окончание гарантии, оплата доп. услуг",
@@ -357,7 +404,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                         widgets::card_frame(&p).show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             widgets::section_heading(ui, &p, "Данные и резервные копии");
-                            ui.add_space(2.0);
+                            ui.add_space(crate::theme::vs(2.0));
                             ui.add(
                                 Label::new(
                                     RichText::new(
@@ -368,14 +415,14 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                 )
                                 .wrap(),
                             );
-                            ui.add_space(12.0);
+                            ui.add_space(crate::theme::vs(12.0));
 
                             // Путь к базе.
                             Frame::NONE
                                 .fill(p.card_alt)
                                 .stroke(Stroke::new(1.0_f32, p.border))
                                 .corner_radius(CornerRadius::same(10))
-                                .inner_margin(Margin::same(12))
+                                .inner_margin(crate::theme::pad(12))
                                 .show(ui, |ui| {
                                     ui.set_width(ui.available_width());
                                     ui.horizontal(|ui| {
@@ -391,7 +438,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                             },
                                         );
                                     });
-                                    ui.add_space(5.0);
+                                    ui.add_space(crate::theme::vs(5.0));
                                     ui.add(
                                         Label::new(
                                             RichText::new(&db_path_text)
@@ -400,7 +447,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                         )
                                         .wrap(),
                                     );
-                                    ui.add_space(8.0);
+                                    ui.add_space(crate::theme::vs(8.0));
                                     ui.horizontal(|ui| {
                                         ui.spacing_mut().item_spacing.x = 8.0;
                                         ui.label(
@@ -418,7 +465,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                     });
                                 });
 
-                            ui.add_space(12.0);
+                            ui.add_space(crate::theme::vs(12.0));
                             ui.horizontal_wrapped(|ui| {
                                 ui.spacing_mut().item_spacing = Vec2::new(8.0, 8.0);
                                 if ui
@@ -442,7 +489,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                     backup_clicked = true;
                                 }
                             });
-                            ui.add_space(8.0);
+                            ui.add_space(crate::theme::vs(8.0));
                             ui.add(
                                 Label::new(
                                     RichText::new(format!(
@@ -455,12 +502,12 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                 .wrap(),
                             );
                             if let Some(path) = backup_note {
-                                ui.add_space(8.0);
+                                ui.add_space(crate::theme::vs(8.0));
                                 Frame::NONE
                                     .fill(p.success_soft)
                                     .stroke(Stroke::new(1.0_f32, mix(p.success_soft, p.success, 0.4)))
                                     .corner_radius(CornerRadius::same(8))
-                                    .inner_margin(Margin::symmetric(10, 8))
+                                    .inner_margin(crate::theme::pad_xy(10, 8))
                                     .show(ui, |ui| {
                                         ui.set_width(ui.available_width());
                                         ui.label(
@@ -478,7 +525,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                         );
                                     });
                             }
-                            ui.add_space(8.0);
+                            ui.add_space(crate::theme::vs(8.0));
                             ui.horizontal_wrapped(|ui| {
                                 ui.spacing_mut().item_spacing = Vec2::new(8.0, 6.0);
                                 if ui
@@ -503,13 +550,13 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                 }
                             });
 
-                            ui.add_space(10.0);
+                            ui.add_space(crate::theme::vs(10.0));
                             // Автоматические резервные копии после каждого сохранения документа.
                             Frame::NONE
                                 .fill(p.card_alt)
                                 .stroke(Stroke::new(1.0_f32, p.border))
                                 .corner_radius(CornerRadius::same(10))
-                                .inner_margin(Margin::same(12))
+                                .inner_margin(crate::theme::pad(12))
                                 .show(ui, |ui| {
                                     ui.set_width(ui.available_width());
                                     ui.horizontal(|ui| {
@@ -527,7 +574,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                             );
                                         });
                                     });
-                                    ui.add_space(5.0);
+                                    ui.add_space(crate::theme::vs(5.0));
                                     ui.add(
                                         Label::new(
                                             RichText::new(format!(
@@ -541,7 +588,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                         .wrap(),
                                     );
                                     if let Some(path) = &auto_backup_note {
-                                        ui.add_space(5.0);
+                                        ui.add_space(crate::theme::vs(5.0));
                                         ui.add(
                                             Label::new(
                                                 RichText::new(format!(
@@ -556,9 +603,9 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                     }
                                 });
 
-                            ui.add_space(14.0);
+                            ui.add_space(crate::theme::vs(14.0));
                             widgets::hsep(ui, &p);
-                            ui.add_space(14.0);
+                            ui.add_space(crate::theme::vs(14.0));
 
                             // Демо-данные.
                             ui.horizontal(|ui| {
@@ -571,7 +618,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                     }
                                 });
                             });
-                            ui.add_space(4.0);
+                            ui.add_space(crate::theme::vs(4.0));
                             ui.add(
                                 Label::new(
                                     RichText::new(
@@ -582,7 +629,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                 )
                                 .wrap(),
                             );
-                            ui.add_space(10.0);
+                            ui.add_space(crate::theme::vs(10.0));
                             let demo_resp = ui.add_enabled(
                                 db_empty,
                                 Btn::new("Загрузить демо-данные", BtnKind::Tint, &p),
@@ -599,12 +646,15 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                     },
                 );
             });
-            ui.add_space(10.0);
+            ui.add_space(crate::theme::vs(10.0));
         });
 
     // Действия после отрисовки.
     if let Some(mode) = theme_action {
         app.set_theme(&ctx, mode);
+    }
+    if let Some(on) = compact_action {
+        app.set_compact(&ctx, on);
     }
     if let Some(v) = diag_action {
         app.set_diagnostics_days(v);
@@ -694,7 +744,7 @@ fn update_section(
             );
         });
     });
-    ui.add_space(4.0);
+    ui.add_space(crate::theme::vs(4.0));
     match status {
         UpdateStatus::Idle => {
             ui.add(
@@ -722,7 +772,7 @@ fn update_section(
                     .font(font_medium(12.5))
                     .color(p.success),
             );
-            ui.add_space(2.0);
+            ui.add_space(crate::theme::vs(2.0));
             ui.add(
                 Label::new(
                     RichText::new("Новых релизов на GitHub пока нет.")
@@ -742,13 +792,13 @@ fn update_section(
                 Label::new(RichText::new(line).font(font_semibold(13.0)).color(p.accent)).wrap(),
             );
             if !info.notes.trim().is_empty() {
-                ui.add_space(4.0);
+                ui.add_space(crate::theme::vs(4.0));
                 let notes = shorten_notes(&info.notes, 900);
                 Frame::NONE
                     .fill(p.card_alt)
                     .stroke(Stroke::new(1.0_f32, p.border))
                     .corner_radius(CornerRadius::same(8))
-                    .inner_margin(Margin::same(10))
+                    .inner_margin(crate::theme::pad(10))
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.label(
@@ -756,7 +806,7 @@ fn update_section(
                                 .font(font_medium(12.0))
                                 .color(p.text),
                         );
-                        ui.add_space(2.0);
+                        ui.add_space(crate::theme::vs(2.0));
                         ui.add(
                             Label::new(
                                 RichText::new(notes)
@@ -767,7 +817,7 @@ fn update_section(
                         );
                     });
             }
-            ui.add_space(8.0);
+            ui.add_space(crate::theme::vs(8.0));
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = Vec2::new(8.0, 6.0);
                 if ui
@@ -789,7 +839,7 @@ fn update_section(
                 }
             });
             if info.asset_url.is_none() {
-                ui.add_space(4.0);
+                ui.add_space(crate::theme::vs(4.0));
                 ui.add(
                     Label::new(
                         RichText::new(
@@ -825,7 +875,7 @@ fn update_section(
             ui.add(
                 Label::new(RichText::new(text).font(font_medium(12.5)).color(p.text)).wrap(),
             );
-            ui.add_space(6.0);
+            ui.add_space(crate::theme::vs(6.0));
             let w = ui.available_width();
             let (rect, _) = ui.allocate_exact_size(Vec2::new(w, 10.0), Sense::hover());
             let painter = ui.painter();
@@ -850,7 +900,7 @@ fn update_section(
                 )
                 .wrap(),
             );
-            ui.add_space(3.0);
+            ui.add_space(crate::theme::vs(3.0));
             ui.add(
                 Label::new(
                     RichText::new(
@@ -861,7 +911,7 @@ fn update_section(
                 )
                 .wrap(),
             );
-            ui.add_space(2.0);
+            ui.add_space(crate::theme::vs(2.0));
             ui.add(
                 Label::new(
                     RichText::new(format!("Файл: {}", path.display()))
@@ -870,7 +920,7 @@ fn update_section(
                 )
                 .wrap(),
             );
-            ui.add_space(8.0);
+            ui.add_space(crate::theme::vs(8.0));
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = Vec2::new(8.0, 6.0);
                 if ui
@@ -896,7 +946,7 @@ fn update_section(
                 )
                 .wrap(),
             );
-            ui.add_space(2.0);
+            ui.add_space(crate::theme::vs(2.0));
             ui.add(
                 Label::new(
                     RichText::new(
@@ -909,7 +959,7 @@ fn update_section(
             );
         }
     }
-    ui.add_space(8.0);
+    ui.add_space(crate::theme::vs(8.0));
     let busy = matches!(
         status,
         UpdateStatus::Checking
@@ -935,7 +985,7 @@ fn update_section(
             *open_url = Some(releases_url.to_string());
         }
     });
-    ui.add_space(4.0);
+    ui.add_space(crate::theme::vs(4.0));
     ui.add(
         Label::new(
             RichText::new(format!(
@@ -983,7 +1033,7 @@ fn setting_row(
                         .font(font_medium(13.5))
                         .color(p.text),
                 );
-                ui.add_space(2.0);
+                ui.add_space(crate::theme::vs(2.0));
                 ui.add(
                     Label::new(
                         RichText::new(description)
@@ -1022,7 +1072,7 @@ fn stepper(
             .fill(p.input)
             .stroke(Stroke::new(1.0_f32, p.border))
             .corner_radius(CornerRadius::same(9))
-            .inner_margin(Margin::symmetric(4, 4))
+            .inner_margin(crate::theme::pad_xy(4, 4))
             .show(ui, |ui| {
                 // Явно задаём порядок слева направо: родитель может быть right_to_left.
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
@@ -1094,7 +1144,7 @@ fn feature_row(ui: &mut Ui, p: &Palette, text: &str) {
             .wrap(),
         );
     });
-    ui.add_space(5.0);
+    ui.add_space(crate::theme::vs(5.0));
 }
 
 /// Плитка выбора темы с миниатюрой интерфейса.

@@ -1,5 +1,5 @@
 use eframe::egui::{
-    self, Align, CornerRadius, Frame, Label, Layout, Margin, RichText, ScrollArea, Stroke, Ui, Vec2,
+    self, Align, CornerRadius, Frame, Label, Layout, RichText, ScrollArea, Stroke, Ui, Vec2,
 };
 
 use crate::app::{App, ClientFormState, ConfirmState, ToastKind};
@@ -66,7 +66,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         },
     );
 
-    ui.add_space(16.0);
+    ui.add_space(crate::theme::vs(16.0));
 
     let avail_h = ui.available_height();
     let inner_h = (avail_h - 34.0).max(320.0);
@@ -74,7 +74,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
 
     let total_w = ui.available_width();
     let left_w = (total_w * 0.38).clamp(320.0, 430.0);
-    let gap = 16.0;
+    let gap = crate::theme::dp(16.0, 12.0);
     let right_w = (total_w - left_w - gap).max(320.0);
 
     ui.horizontal_top(|ui| {
@@ -92,7 +92,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                     .fill(p.card)
                     .stroke(Stroke::new(1.0_f32, p.border))
                     .corner_radius(CornerRadius::same(14))
-                    .inner_margin(Margin::same(16))
+                    .inner_margin(crate::theme::pad(16))
                     .show(ui, |ui| {
                         ui.set_min_height(inner_h);
                         ui.set_width(ui.available_width());
@@ -105,7 +105,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                             "Поиск по ФИО, телефону или адресу…",
                             ui.available_width(),
                         );
-                        ui.add_space(10.0);
+                        ui.add_space(crate::theme::vs(10.0));
 
                         let query = app.client_search.trim().to_lowercase();
                         let filtered: Vec<&Client> = app
@@ -138,7 +138,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                 }
                             });
                         });
-                        ui.add_space(6.0);
+                        ui.add_space(crate::theme::vs(6.0));
 
                         // Оставляем справа место под всплывающую полосу прокрутки.
                         let row_w = (ui.available_width() - 12.0).max(120.0);
@@ -167,7 +167,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                 .max_height(list_h)
                                 .auto_shrink([false, false])
                                 .show(ui, |ui| {
-                                    ui.spacing_mut().item_spacing.y = 4.0;
+                                    ui.spacing_mut().item_spacing.y = crate::theme::dp(4.0, 3.0);
                                     ui.set_width(row_w);
                                     for c in filtered {
                                         let count = app.docs_count_for_client(c.id);
@@ -196,7 +196,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                     .fill(p.card)
                     .stroke(Stroke::new(1.0_f32, p.border))
                     .corner_radius(CornerRadius::same(14))
-                    .inner_margin(Margin::same(16))
+                    .inner_margin(crate::theme::pad(16))
                     .show(ui, |ui| {
                         ui.set_min_height(inner_h);
                         ui.set_width(ui.available_width());
@@ -226,7 +226,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                             .show(ui, |ui| {
                                 // Отступ справа под всплывающую полосу прокрутки.
                                 ui.set_width((ui.available_width() - 14.0).max(160.0));
-                                ui.add_space(2.0);
+                                ui.add_space(crate::theme::vs(2.0));
 
                                 // Заголовок карточки.
                                 ui.horizontal(|ui| {
@@ -275,11 +275,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                     });
                                 });
 
-                                ui.add_space(14.0);
+                                ui.add_space(crate::theme::vs(14.0));
 
                                 if let Some(err) = form.error.clone() {
                                     error_banner(ui, &p, &err);
-                                    ui.add_space(12.0);
+                                    ui.add_space(crate::theme::vs(12.0));
                                 }
 
                                 // Поля формы.
@@ -305,7 +305,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                         "+7 (900) 123-45-67",
                                     );
                                 });
-                                ui.add_space(12.0);
+                                ui.add_space(crate::theme::vs(12.0));
                                 widgets::field_area(
                                     ui,
                                     &p,
@@ -316,7 +316,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                     "Город, улица, дом, квартира",
                                     2,
                                 );
-                                ui.add_space(6.0);
+                                ui.add_space(crate::theme::vs(6.0));
                                 ui.label(
                                     RichText::new(
                                         "ФИО, телефон и адрес подставляются в квитанцию как поля заказчика. Телефон обязателен для связи.",
@@ -327,9 +327,9 @@ pub fn show(app: &mut App, ui: &mut Ui) {
 
                                 // История документов клиента.
                                 if existing.is_some() && !client_docs.is_empty() {
-                                    ui.add_space(18.0);
+                                    ui.add_space(crate::theme::vs(18.0));
                                     widgets::hsep(ui, &p);
-                                    ui.add_space(14.0);
+                                    ui.add_space(crate::theme::vs(14.0));
                                     ui.horizontal(|ui| {
                                         widgets::section_heading(ui, &p, "Документы клиента");
                                         ui.with_layout(
@@ -339,10 +339,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                             },
                                         );
                                     });
-                                    ui.add_space(8.0);
+                                    ui.add_space(crate::theme::vs(8.0));
                                     for dc in client_docs.iter().take(4) {
                                         client_doc_row(ui, &p, dc, dirty, &mut action);
-                                        ui.add_space(6.0);
+                                        ui.add_space(crate::theme::vs(6.0));
                                     }
                                     if client_docs.len() > 4 {
                                         ui.label(
@@ -357,9 +357,9 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                 }
 
                                 // Кнопки действий.
-                                ui.add_space(20.0);
+                                ui.add_space(crate::theme::vs(20.0));
                                 widgets::hsep(ui, &p);
-                                ui.add_space(14.0);
+                                ui.add_space(crate::theme::vs(14.0));
                                 ui.horizontal(|ui| {
                                     ui.spacing_mut().item_spacing.x = 8.0;
                                     if existing.is_some() {
@@ -406,7 +406,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                         }
                                     });
                                 });
-                                ui.add_space(6.0);
+                                ui.add_space(crate::theme::vs(6.0));
                             });
                     });
             },
@@ -526,7 +526,7 @@ fn empty_list_state(
     button: Option<&str>,
     action: &mut Option<ClientAction>,
 ) {
-    ui.add_space(36.0);
+    ui.add_space(crate::theme::vs(36.0));
     ui.vertical_centered(|ui| {
         let (rect, _) = ui.allocate_exact_size(Vec2::new(72.0, 72.0), egui::Sense::hover());
         let painter = ui.painter();
@@ -545,13 +545,13 @@ fn empty_list_state(
             egui::pos2(rect.center().x + 14.0, rect.center().y + 15.0),
         ];
         painter.add(egui::Shape::line(pts, Stroke::new(2.0_f32, p.accent)));
-        ui.add_space(12.0);
+        ui.add_space(crate::theme::vs(12.0));
         ui.label(
             RichText::new(title)
                 .font(font_semibold(15.0))
                 .color(p.text),
         );
-        ui.add_space(3.0);
+        ui.add_space(crate::theme::vs(3.0));
         ui.add(
             Label::new(
                 RichText::new(subtitle)
@@ -561,7 +561,7 @@ fn empty_list_state(
             .wrap(),
         );
         if let Some(label) = button {
-            ui.add_space(12.0);
+            ui.add_space(crate::theme::vs(12.0));
             if ui.add(Btn::new(label, BtnKind::Tint, p).small()).clicked() {
                 *action = Some(ClientAction::NewClient);
             }
@@ -580,7 +580,7 @@ fn client_doc_row(
         .fill(p.card_alt)
         .stroke(Stroke::new(1.0_f32, p.border))
         .corner_radius(CornerRadius::same(10))
-        .inner_margin(Margin::symmetric(12, 9))
+        .inner_margin(crate::theme::pad_xy(12, 9))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {

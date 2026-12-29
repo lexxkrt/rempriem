@@ -51,7 +51,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     if widgets::back_link(ui, &p, "Назад в настройки").clicked() {
         back_clicked = true;
     }
-    ui.add_space(4.0);
+    ui.add_space(crate::theme::vs(4.0));
 
     page_header(
         ui,
@@ -87,7 +87,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         },
     );
 
-    ui.add_space(14.0);
+    ui.add_space(crate::theme::vs(14.0));
 
     // Переменные для предпросмотра (с учётом организации из черновика шаблона).
     let today = Local::now().date_naive();
@@ -190,14 +190,14 @@ fn draw_fields(
                     p,
                     "Есть несохранённые изменения шаблона. Нажмите «Сохранить шаблон», чтобы применять их при печати.",
                 );
-                ui.add_space(12.0);
+                ui.add_space(crate::theme::vs(12.0));
             }
 
             // --- Организация ---
             widgets::card_frame(p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 widgets::section_heading(ui, p, "Организация");
-                ui.add_space(2.0);
+                ui.add_space(crate::theme::vs(2.0));
                 ui.add(
                     Label::new(
                         RichText::new("Шапка квитанции: название, реквизиты и контакты исполнителя.")
@@ -206,7 +206,7 @@ fn draw_fields(
                     )
                     .wrap(),
                 );
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
                 widgets::field_text(
                     ui,
                     p,
@@ -216,7 +216,7 @@ fn draw_fields(
                     &mut draft.org_name,
                     "Например: Сервисный центр «РемМастер»",
                 );
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
                 widgets::field_text(
                     ui,
                     p,
@@ -226,7 +226,7 @@ fn draw_fields(
                     &mut draft.org_requisites,
                     "ИНН, КПП, ОГРН, юридический адрес",
                 );
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
                 widgets::field_text(
                     ui,
                     p,
@@ -238,13 +238,13 @@ fn draw_fields(
                 );
             });
 
-            ui.add_space(12.0);
+            ui.add_space(crate::theme::vs(12.0));
 
             // --- Текст документа ---
             widgets::card_frame(p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 widgets::section_heading(ui, p, "Текст документа");
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
                 widgets::field_text(
                     ui,
                     p,
@@ -254,7 +254,7 @@ fn draw_fields(
                     &mut draft.doc_title,
                     "Например: Квитанция о приёме товара в ремонт",
                 );
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
                 widgets::field_area(
                     ui,
                     p,
@@ -265,7 +265,7 @@ fn draw_fields(
                     "Текст под заголовком квитанции",
                     3,
                 );
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
                 widgets::field_area(
                     ui,
                     p,
@@ -276,7 +276,7 @@ fn draw_fields(
                     "Каждый пункт — с новой строки",
                     6,
                 );
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
                 widgets::field_area(
                     ui,
                     p,
@@ -289,13 +289,13 @@ fn draw_fields(
                 );
             });
 
-            ui.add_space(12.0);
+            ui.add_space(crate::theme::vs(12.0));
 
             // --- Подписи ---
             widgets::card_frame(p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 widgets::section_heading(ui, p, "Подписи сторон");
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
                 ui.columns(2, |cols| {
                     widgets::field_text(
                         &mut cols[0],
@@ -318,16 +318,16 @@ fn draw_fields(
                 });
             });
 
-            ui.add_space(12.0);
+            ui.add_space(crate::theme::vs(12.0));
 
             // --- Оформление ---
             widgets::card_frame(p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 widgets::section_heading(ui, p, "Оформление");
-                ui.add_space(10.0);
+                ui.add_space(crate::theme::vs(10.0));
 
                 widgets::form_label(ui, p, "Цвет акцента", false);
-                ui.add_space(6.0);
+                ui.add_space(crate::theme::vs(6.0));
                 let mut rgb = draft.accent_rgb();
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
@@ -344,7 +344,7 @@ fn draw_fields(
                             .font(font_medium(13.0))
                             .text_color(p.text)
                             .background_color(p.input)
-                            .margin(Margin::symmetric(10, 7))
+                            .margin(crate::theme::pad_xy(10, 7))
                             .char_limit(9)
                             .desired_width(96.0),
                     );
@@ -357,7 +357,7 @@ fn draw_fields(
                             .color(p.faint),
                     );
                 });
-                ui.add_space(8.0);
+                ui.add_space(crate::theme::vs(8.0));
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
                     for (hex, name) in COLOR_PRESETS {
@@ -367,7 +367,7 @@ fn draw_fields(
                     }
                 });
                 if parse_hex_color(&draft.accent_hex).is_none() {
-                    ui.add_space(4.0);
+                    ui.add_space(crate::theme::vs(4.0));
                     ui.label(
                         RichText::new(
                             "HEX-код должен состоять из 6 цифр и букв, например #1D4ED8. Пока используется цвет по умолчанию.",
@@ -377,9 +377,9 @@ fn draw_fields(
                     );
                 }
 
-                ui.add_space(14.0);
+                ui.add_space(crate::theme::vs(14.0));
                 widgets::form_label(ui, p, "Размер шрифта", false);
-                ui.add_space(6.0);
+                ui.add_space(crate::theme::vs(6.0));
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
                     if ui
@@ -413,13 +413,13 @@ fn draw_fields(
                 });
             });
 
-            ui.add_space(12.0);
+            ui.add_space(crate::theme::vs(12.0));
 
             // --- Переменные ---
             widgets::card_frame(p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 widgets::section_heading(ui, p, "Переменные шаблона");
-                ui.add_space(2.0);
+                ui.add_space(crate::theme::vs(2.0));
                 ui.add(
                     Label::new(
                         RichText::new(
@@ -430,7 +430,7 @@ fn draw_fields(
                     )
                     .wrap(),
                 );
-                ui.add_space(8.0);
+                ui.add_space(crate::theme::vs(8.0));
                 for (name, desc) in receipt::TEMPLATE_VARIABLES {
                     let token = format!("{{{{{name}}}}}");
                     let (rect, resp) = ui.allocate_exact_size(
@@ -477,7 +477,7 @@ fn draw_fields(
                 }
             });
 
-            ui.add_space(8.0);
+            ui.add_space(crate::theme::vs(8.0));
         });
 }
 

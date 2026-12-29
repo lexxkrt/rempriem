@@ -2,7 +2,7 @@ use std::hash::Hash;
 
 use chrono::{Datelike, Local, NaiveDate};
 use eframe::egui::{
-    self, Color32, CornerRadius, CursorIcon, FontId, Frame, Id, Layout, Margin, Response,
+    self, Color32, CornerRadius, CursorIcon, FontId, Frame, Id, Layout, Response,
     RichText, Sense, Stroke, StrokeKind, TextEdit, Ui, Vec2, Widget,
 };
 
@@ -21,8 +21,8 @@ pub fn card_frame(p: &Palette) -> Frame {
     Frame::NONE
         .fill(p.card)
         .stroke(Stroke::new(1.0_f32, p.border))
-        .corner_radius(CornerRadius::same(14))
-        .inner_margin(Margin::same(18))
+        .corner_radius(CornerRadius::same(crate::theme::dp(14.0, 12.0) as u8))
+        .inner_margin(crate::theme::pad(18))
 }
 
 // ---------------------------------------------------------------------------
@@ -75,10 +75,10 @@ impl<'a> Btn<'a> {
             kind,
             palette: *p,
             min_width: 0.0,
-            height: 38.0,
+            height: crate::theme::dp(38.0, 32.0),
             font_size: 13.5,
-            pad_x: 16.0,
-            radius: 9,
+            pad_x: crate::theme::dp(16.0, 12.0),
+            radius: crate::theme::dp(9.0, 8.0) as u8,
         }
     }
 
@@ -88,18 +88,18 @@ impl<'a> Btn<'a> {
     }
 
     pub fn small(mut self) -> Self {
-        self.height = 31.0;
+        self.height = crate::theme::dp(31.0, 27.0);
         self.font_size = 12.5;
-        self.pad_x = 11.0;
-        self.radius = 8;
+        self.pad_x = crate::theme::dp(11.0, 9.0);
+        self.radius = crate::theme::dp(8.0, 7.0) as u8;
         self
     }
 
     pub fn compact(mut self) -> Self {
-        self.height = 27.0;
+        self.height = crate::theme::dp(27.0, 24.0);
         self.font_size = 12.0;
-        self.pad_x = 9.0;
-        self.radius = 7;
+        self.pad_x = crate::theme::dp(9.0, 7.5);
+        self.radius = crate::theme::dp(7.0, 6.0) as u8;
         self
     }
 }
@@ -223,7 +223,7 @@ pub fn back_link(ui: &mut Ui, p: &Palette, label: &str) -> Response {
     let arrow_w = 15.0_f32;
     let gap = 7.0_f32;
     let w = (arrow_w + gap + galley.size().x + 14.0).ceil();
-    let h = 30.0_f32;
+    let h = crate::theme::dp(30.0, 26.0);
     let (rect, response) = ui.allocate_exact_size(Vec2::new(w, h), Sense::click());
     let response = response.on_hover_cursor(CursorIcon::PointingHand);
     if ui.is_rect_visible(rect) {
@@ -258,8 +258,10 @@ pub fn badge(ui: &mut Ui, label: &str, fg: Color32, bg: Color32) -> Response {
     let galley = ui
         .painter()
         .layout_no_wrap(label.to_owned(), font_medium(12.0), fg);
-    let h = (galley.size().y + 5.0).max(20.0).round();
-    let w = (galley.size().x + 18.0).ceil();
+    let h = (galley.size().y + crate::theme::dp(5.0, 3.5))
+        .max(crate::theme::dp(20.0, 18.0))
+        .round();
+    let w = (galley.size().x + crate::theme::dp(18.0, 14.0)).ceil();
     let (rect, response) = ui.allocate_exact_size(Vec2::new(w, h), Sense::hover());
     if ui.is_rect_visible(rect) {
         let radius = (h * 0.5).round().clamp(0.0, 255.0) as u8;
@@ -324,7 +326,7 @@ pub fn text_input(
             .text_color(p.text)
             .background_color(p.input)
             .hint_text(RichText::new(hint).font(font_regular(14.0)).color(p.faint))
-            .margin(Margin::symmetric(12, 10))
+            .margin(crate::theme::pad_xy(12, 10))
             .desired_width(f32::INFINITY),
     )
 }
@@ -344,7 +346,7 @@ pub fn text_area(
             .text_color(p.text)
             .background_color(p.input)
             .hint_text(RichText::new(hint).font(font_regular(14.0)).color(p.faint))
-            .margin(Margin::same(10))
+            .margin(crate::theme::pad(10))
             .desired_rows(rows)
             .desired_width(f32::INFINITY),
     )
@@ -371,7 +373,7 @@ pub fn phone_input(
             .text_color(p.text)
             .background_color(p.input)
             .hint_text(RichText::new(hint).font(font_regular(14.0)).color(p.faint))
-            .margin(Margin::symmetric(12, 10))
+            .margin(crate::theme::pad_xy(12, 10))
             .char_limit(18)
             .desired_width(f32::INFINITY),
     );
@@ -423,7 +425,7 @@ pub fn field_phone(
     hint: &str,
 ) -> Response {
     ui.vertical(|ui| {
-        ui.spacing_mut().item_spacing.y = 6.0;
+        ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
         form_label(ui, p, label, required);
         phone_input(ui, p, id_salt, value, hint)
     })
@@ -454,7 +456,8 @@ pub fn select<T: Copy + PartialEq>(
     let base_id = ui.make_persistent_id(("select", id_salt));
     let popup_id = base_id.with("popup");
     let width = ui.available_width().max(80.0);
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 40.5), Sense::click());
+    let height = crate::theme::dp(40.5, 34.0);
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, height), Sense::click());
     let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
     let open = ui.memory(|m| m.is_popup_open(popup_id));
     if resp.clicked() {
@@ -484,7 +487,7 @@ pub fn select<T: Copy + PartialEq>(
         );
         if let Some(opt) = selected_opt {
             painter.text(
-                egui::pos2(rect.left() + 12.0, rect.center().y - 0.5),
+                egui::pos2(rect.left() + crate::theme::dp(12.0, 10.0), rect.center().y - 0.5),
                 egui::Align2::LEFT_CENTER,
                 &opt.label,
                 font_medium(13.5),
@@ -521,7 +524,7 @@ pub fn select<T: Copy + PartialEq>(
     let close = egui::popup::PopupCloseBehavior::CloseOnClickOutside;
     // Список открывается вниз, а если там не хватает места до края видимой
     // области — вверх, чтобы панель списка целиком помещалась в окне.
-    let est_height = options.len() as f32 * 34.0 + 24.0;
+    let est_height = options.len() as f32 * crate::theme::dp(34.0, 30.0) + crate::theme::dp(24.0, 18.0);
     let screen = ui.ctx().screen_rect();
     let space_below = screen.bottom() - resp.rect.bottom();
     let space_above = resp.rect.top() - screen.top();
@@ -540,9 +543,10 @@ pub fn select<T: Copy + PartialEq>(
         ui.set_min_width((width - 16.0).max(60.0));
         ui.spacing_mut().item_spacing.y = 2.0;
         let mut picked: Option<T> = None;
+        let row_h = crate::theme::dp(32.0, 28.0);
         for opt in options {
             let row_w = ui.available_width();
-            let (r, rr) = ui.allocate_exact_size(Vec2::new(row_w, 32.0), Sense::click());
+            let (r, rr) = ui.allocate_exact_size(Vec2::new(row_w, row_h), Sense::click());
             let rr = rr.on_hover_cursor(CursorIcon::PointingHand);
             if ui.is_rect_visible(r) {
                 let is_sel = opt.value == selected;
@@ -566,7 +570,7 @@ pub fn select<T: Copy + PartialEq>(
                     );
                 }
                 painter.text(
-                    egui::pos2(r.left() + 10.0, r.center().y - 0.5),
+                    egui::pos2(r.left() + crate::theme::dp(10.0, 8.0), r.center().y - 0.5),
                     egui::Align2::LEFT_CENTER,
                     &opt.label,
                     font_medium(13.0),
@@ -660,12 +664,14 @@ pub fn date_input(
 
     let mut edit_resp = ui
         .horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 6.0;
-            let btn_w = 40.0_f32;
+            let gap_x = crate::theme::dp(6.0, 4.0);
+            ui.spacing_mut().item_spacing.x = gap_x;
+            let btn_w = crate::theme::dp(40.0, 34.0);
+            let btn_h = crate::theme::dp(40.5, 34.0);
             // desired_width у TextEdit — это ширина текстовой области без полей (12+12),
             // поэтому вычитаем и их, чтобы поле вместе с кнопкой точно влезло в колонку.
-            let margin_x = 24.0_f32;
-            let edit_w = (ui.available_width() - btn_w - 6.0 - margin_x).max(40.0);
+            let margin_x = if crate::theme::compact() { 16.0_f32 } else { 24.0_f32 };
+            let edit_w = (ui.available_width() - btn_w - gap_x - margin_x).max(40.0);
             let before = value.clone();
             let mut te = ui.add(
                 TextEdit::singleline(value)
@@ -678,7 +684,7 @@ pub fn date_input(
                             .font(font_regular(14.0))
                             .color(p.faint),
                     )
-                    .margin(Margin::symmetric(12, 10))
+                    .margin(crate::theme::pad_xy(12, 10))
                     .char_limit(10)
                     .desired_width(edit_w),
             );
@@ -730,7 +736,7 @@ pub fn date_input(
                     StrokeKind::Outside,
                 );
             }
-            let (rect, btn_resp) = ui.allocate_exact_size(Vec2::new(btn_w, 40.5), Sense::click());
+            let (rect, btn_resp) = ui.allocate_exact_size(Vec2::new(btn_w, btn_h), Sense::click());
             let btn_resp = btn_resp.on_hover_cursor(CursorIcon::PointingHand);
             if ui.is_rect_visible(rect) {
                 let hovered = btn_resp.hovered();
@@ -770,7 +776,7 @@ pub fn date_input(
             let close = egui::popup::PopupCloseBehavior::CloseOnClickOutside;
             // Календарь раскрывается вниз, а если до нижнего края окна не хватает
             // места — вверх, чтобы панель с шаблонами быстрого ввода не обрезалась.
-            let est_height = 430.0_f32;
+            let est_height = crate::theme::dp(430.0, 370.0);
             let screen = ui.ctx().screen_rect();
             let space_below = screen.bottom() - btn_resp.rect.bottom();
             let space_above = btn_resp.rect.top() - screen.top();
@@ -816,7 +822,7 @@ fn calendar_ui(ui: &mut Ui, p: &Palette, view_id: Id, value: &mut String) -> boo
         (base.year(), base.month())
     });
     let mut picked = false;
-    ui.set_width(248.0);
+    ui.set_width(crate::theme::dp(248.0, 226.0));
 
     // Заголовок: переключение месяца.
     ui.horizontal(|ui| {
@@ -831,7 +837,7 @@ fn calendar_ui(ui: &mut Ui, p: &Palette, view_id: Id, value: &mut String) -> boo
             }
         }
         ui.allocate_ui_with_layout(
-            Vec2::new(178.0, 28.0),
+            Vec2::new(crate::theme::dp(178.0, 158.0), crate::theme::dp(28.0, 25.0)),
             Layout::centered_and_justified(egui::Direction::LeftToRight),
             |ui| {
                 ui.label(
@@ -856,14 +862,14 @@ fn calendar_ui(ui: &mut Ui, p: &Palette, view_id: Id, value: &mut String) -> boo
             }
         }
     });
-    ui.add_space(6.0);
+    ui.add_space(crate::theme::vs(6.0));
 
     // Дни недели (неделя с понедельника).
-    let cell = Vec2::new(32.0, 28.0);
+    let cell = Vec2::new(crate::theme::dp(32.0, 29.0), crate::theme::dp(28.0, 25.0));
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
         for (i, wd) in ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].iter().enumerate() {
-            let (r, _) = ui.allocate_exact_size(Vec2::new(cell.x, 20.0), Sense::hover());
+            let (r, _) = ui.allocate_exact_size(Vec2::new(cell.x, crate::theme::dp(20.0, 17.0)), Sense::hover());
             ui.painter().text(
                 r.center(),
                 egui::Align2::CENTER_CENTER,
@@ -945,7 +951,7 @@ fn calendar_ui(ui: &mut Ui, p: &Palette, view_id: Id, value: &mut String) -> boo
         });
     }
 
-    ui.add_space(6.0);
+    ui.add_space(crate::theme::vs(6.0));
     // Шаблоны быстрого ввода: сегодня, завтра, типовые сроки диагностики/ремонта,
     // начало следующего месяца. Наведение показывает конкретную дату.
     ui.label(
@@ -953,7 +959,7 @@ fn calendar_ui(ui: &mut Ui, p: &Palette, view_id: Id, value: &mut String) -> boo
             .font(font_medium(11.0))
             .color(p.faint),
     );
-    ui.add_space(2.0);
+    ui.add_space(crate::theme::vs(2.0));
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
         for preset in quick_date_presets(today) {
@@ -968,7 +974,7 @@ fn calendar_ui(ui: &mut Ui, p: &Palette, view_id: Id, value: &mut String) -> boo
             }
         }
     });
-    ui.add_space(4.0);
+    ui.add_space(crate::theme::vs(4.0));
     ui.label(
         RichText::new(if let Some(d) = selected {
             format!("Выбрано: {}", format_date_short(d))
@@ -993,7 +999,7 @@ pub fn field_text(
     hint: &str,
 ) -> Response {
     ui.vertical(|ui| {
-        ui.spacing_mut().item_spacing.y = 6.0;
+        ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
         form_label(ui, p, label, required);
         text_input(ui, p, id_salt, value, hint)
     })
@@ -1011,7 +1017,7 @@ pub fn field_area(
     rows: usize,
 ) -> Response {
     ui.vertical(|ui| {
-        ui.spacing_mut().item_spacing.y = 6.0;
+        ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
         form_label(ui, p, label, required);
         text_area(ui, p, id_salt, value, hint, rows)
     })
@@ -1041,7 +1047,7 @@ pub fn avatar(ui: &mut Ui, p: &Palette, name: &str, radius: f32) {
         rect.center(),
         egui::Align2::CENTER_CENTER,
         text,
-        FontId::new(radius * 0.72, crate::theme::family_semibold()),
+        crate::theme::font_semibold(radius * 0.72),
         p.accent,
     );
 }
@@ -1056,7 +1062,7 @@ pub fn brand_mark(ui: &mut Ui, p: &Palette, size: f32) {
         rect.center() - Vec2::new(0.0, 1.0),
         egui::Align2::CENTER_CENTER,
         "Р",
-        FontId::new(size * 0.52, crate::theme::family_bold()),
+        crate::theme::font_bold(size * 0.52),
         Color32::WHITE,
     );
 }
@@ -1115,8 +1121,11 @@ pub fn chip(ui: &mut Ui, p: &Palette, label: &str, count: usize, active: bool) -
     let label_galley = painter.layout_no_wrap(label.to_owned(), font.clone(), fg);
     let count_text = count.to_string();
     let count_galley = painter.layout_no_wrap(count_text, count_font, count_fg);
-    let width = 12.0 + label_galley.size().x + 6.0 + count_galley.size().x + 12.0;
-    let desired = Vec2::new(width.ceil(), 32.0);
+    let pad_x = crate::theme::dp(12.0, 9.0);
+    let gap_x = crate::theme::dp(6.0, 4.0);
+    let height = crate::theme::dp(32.0, 26.0);
+    let width = pad_x + label_galley.size().x + gap_x + count_galley.size().x + pad_x;
+    let desired = Vec2::new(width.ceil(), height);
     let (rect, response) = ui.allocate_exact_size(desired, Sense::click());
     if ui.is_rect_visible(rect) {
         let bg = if response.is_pointer_button_down_on() {
@@ -1129,19 +1138,19 @@ pub fn chip(ui: &mut Ui, p: &Palette, label: &str, count: usize, active: bool) -
         let painter = ui.painter();
         painter.rect(
             rect,
-            CornerRadius::same(16),
+            CornerRadius::same((height * 0.5).round() as u8),
             bg,
             Stroke::new(1.0_f32, if response.hovered() && !active { p.border_strong } else { stroke }),
             StrokeKind::Inside,
         );
         let cy = rect.center().y;
         painter.galley(
-            egui::pos2(rect.left() + 12.0, cy - label_galley.size().y * 0.5 - 0.5),
+            egui::pos2(rect.left() + pad_x, cy - label_galley.size().y * 0.5 - 0.5),
             label_galley.clone(),
             fg,
         );
         painter.galley(
-            egui::pos2(rect.left() + 12.0 + label_galley.size().x + 6.0, cy - count_galley.size().y * 0.5 - 0.5),
+            egui::pos2(rect.left() + pad_x + label_galley.size().x + gap_x, cy - count_galley.size().y * 0.5 - 0.5),
             count_galley,
             count_fg,
         );
@@ -1159,7 +1168,7 @@ pub fn client_row(
     selected: bool,
     width: f32,
 ) -> Response {
-    let height = 68.0;
+    let height = crate::theme::dp(68.0, 56.0);
     let (rect, response) = ui.allocate_exact_size(Vec2::new(width, height), Sense::click());
     let response = response.on_hover_cursor(CursorIcon::PointingHand);
     if !ui.is_rect_visible(rect) {
@@ -1189,13 +1198,13 @@ pub fn client_row(
         StrokeKind::Inside,
     );
 
-    let left_pad = 14.0_f32;
+    let left_pad = crate::theme::dp(14.0, 10.0);
     let text_x = rect.left() + left_pad;
-    let badge_w = 34.0;
-    let max_w = (rect.width() - left_pad - badge_w - 14.0).max(40.0);
+    let badge_w = crate::theme::dp(34.0, 30.0);
+    let max_w = (rect.width() - left_pad - badge_w - crate::theme::dp(14.0, 10.0)).max(40.0);
     paint_text_ellipsis(
         painter,
-        egui::pos2(text_x, rect.top() + 9.0),
+        egui::pos2(text_x, rect.top() + crate::theme::dp(9.0, 6.0)),
         &client.full_name,
         crate::theme::font_semibold(13.5),
         p.text,
@@ -1208,7 +1217,7 @@ pub fn client_row(
     };
     paint_text_ellipsis(
         painter,
-        egui::pos2(text_x, rect.top() + 29.0),
+        egui::pos2(text_x, rect.top() + crate::theme::dp(29.0, 22.0)),
         phone,
         crate::theme::font_medium(12.0),
         if selected { p.accent } else { p.muted },
@@ -1221,7 +1230,7 @@ pub fn client_row(
     };
     paint_text_ellipsis(
         painter,
-        egui::pos2(text_x, rect.top() + 47.0),
+        egui::pos2(text_x, rect.top() + crate::theme::dp(47.0, 37.0)),
         address,
         crate::theme::font_regular(11.5),
         p.faint,
@@ -1229,17 +1238,18 @@ pub fn client_row(
     );
 
     // Счётчик документов.
+    let pill_h = crate::theme::dp(22.0, 19.0);
     let pill_rect = egui::Rect::from_center_size(
-        egui::pos2(rect.right() - 12.0 - badge_w * 0.5, rect.center().y),
-        Vec2::new(badge_w, 22.0),
+        egui::pos2(rect.right() - crate::theme::dp(12.0, 9.0) - badge_w * 0.5, rect.center().y),
+        Vec2::new(badge_w, pill_h),
     );
     let pill_bg = if selected { p.card } else { p.card_alt };
-    painter.rect_filled(pill_rect, CornerRadius::same(11), pill_bg);
+    painter.rect_filled(pill_rect, CornerRadius::same((pill_h * 0.5).round() as u8), pill_bg);
     painter.text(
         pill_rect.center() - Vec2::new(0.0, 0.5),
         egui::Align2::CENTER_CENTER,
         docs_count.to_string(),
-        FontId::new(11.5, crate::theme::family_semibold()),
+        crate::theme::font_semibold(11.5),
         if selected { p.accent } else { p.muted },
     );
 
@@ -1262,7 +1272,7 @@ pub fn search_input(
             .text_color(p.text)
             .background_color(p.input)
             .hint_text(RichText::new(hint).font(font_regular(13.5)).color(p.faint))
-            .margin(Margin::symmetric(12, 8))
+            .margin(crate::theme::pad_xy(12, 8))
             .desired_width(width),
     )
 }

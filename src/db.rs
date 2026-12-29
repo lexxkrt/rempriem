@@ -76,6 +76,8 @@ CREATE TABLE IF NOT EXISTS settings (
 "#;
 
 pub const SETTING_THEME: &str = "theme";
+/// Компактный режим интерфейса: "1" — включён, "0" (или нет записи) — обычный.
+pub const SETTING_COMPACT: &str = "compact_mode";
 pub const SETTING_TEMPLATE: &str = "print_template";
 pub const SETTING_DIAGNOSTICS_DAYS: &str = "diagnostics_days";
 pub const SETTING_WARRANTY_WARNING_DAYS: &str = "warranty_warning_days";
@@ -299,6 +301,17 @@ impl Database {
 
     pub fn save_theme(&self, theme: ThemeMode) -> Result<(), String> {
         self.set_setting(SETTING_THEME, theme.as_str())
+    }
+
+    /// Включён ли компактный режим (по умолчанию — обычный).
+    pub fn load_compact(&self) -> bool {
+        self.get_setting(SETTING_COMPACT)
+            .map(|v| matches!(v.trim(), "1" | "true" | "yes" | "on"))
+            .unwrap_or(false)
+    }
+
+    pub fn save_compact(&self, on: bool) -> Result<(), String> {
+        self.set_setting(SETTING_COMPACT, if on { "1" } else { "0" })
     }
 
     pub fn load_template(&self) -> PrintTemplate {
@@ -1402,6 +1415,12 @@ mod tests {
         assert_eq!(db.load_theme(), ThemeMode::Dark);
         db.save_theme(ThemeMode::Light).unwrap();
         assert_eq!(db.load_theme(), ThemeMode::Light);
+        // Компактный режим по умолчанию выключен и сохраняется в базе.
+        assert!(!db.load_compact());
+        db.save_compact(true).unwrap();
+        assert!(db.load_compact());
+        db.save_compact(false).unwrap();
+        assert!(!db.load_compact());
 
         let mut tpl = PrintTemplate::default();
         tpl.org_name = "ООО «Мастер»".into();
