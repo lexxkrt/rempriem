@@ -338,8 +338,15 @@ pub fn install_fonts(ctx: &Context) {
 }
 
 /// Применяет палитру и базовую типографику. Возвращает палитру для дальнейшего использования.
+///
+/// Тема egui явно фиксируется выбранной темой приложения (а не системной темой Windows):
+/// иначе при светлой теме Windows и тёмной теме программы egui выбирал бы светлый стиль,
+/// и элементы, которые рисуются через `ui.visuals()` (подсветка строк таблицы, полосы
+/// прокрутки, списки и т. п.), до переключения тем выглядели бы светлыми.
 pub fn apply_theme(ctx: &Context, mode: ThemeMode) -> Palette {
     let p = Palette::for_mode(mode);
+    let egui_theme = if p.dark { egui::Theme::Dark } else { egui::Theme::Light };
+    ctx.set_theme(egui_theme);
     let mut visuals = if p.dark { Visuals::dark() } else { Visuals::light() };
 
     visuals.dark_mode = p.dark;
@@ -403,7 +410,8 @@ pub fn apply_theme(ctx: &Context, mode: ThemeMode) -> Palette {
     visuals.widgets.open.corner_radius = CornerRadius::same(8);
     visuals.widgets.open.expansion = 0.0;
 
-    ctx.set_visuals(visuals);
+    // Пишем визуальные настройки и стиль именно в слот выбранной темы egui.
+    ctx.set_visuals_of(egui_theme, visuals);
 
     let text_styles = [
         (TextStyle::Heading, font_semibold(26.0)),
@@ -413,7 +421,7 @@ pub fn apply_theme(ctx: &Context, mode: ThemeMode) -> Palette {
         (TextStyle::Monospace, font_regular(13.0)),
     ];
     let dense = compact();
-    ctx.style_mut(|style: &mut Style| {
+    ctx.style_mut_of(egui_theme, |style: &mut Style| {
         style.text_styles = text_styles.into_iter().collect();
         style.spacing.item_spacing = if dense {
             egui::vec2(8.0, 5.0)
@@ -483,5 +491,62 @@ mod tests {
         set_compact(false);
         assert_eq!(vs(10.0), 10.0);
         assert!((font_regular(14.0).size - 14.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn app_theme_does_not_follow_windows_system_theme() {
+        use eframe::egui::{RawInput, Theme};
+
+        let mut light_system = RawInput::default();
+        light_system.system_theme = Some(Theme::Light);
+        let mut dark_system = RawInput::default();
+        dark_system.system_theme = Some(Theme::Dark);
+
+        // 1. Порядок как при запуске: тема применяется до первого кадра, затем приходит
+        //    светлая системная тема Windows — активной должна остаться тёмная тема программы.
+        let ctx = egui::Context::default();
+        install_fonts(&ctx);
+        apply_theme(&ctx, ThemeMode::Dark);
+        let _ = ctx.run(light_system.clone(), |_| {});
+        assert_eq!(ctx.theme(), Theme::Dark);
+        let style = ctx.style();
+        assert!(style.visuals.dark_mode);
+        // Подсветка строки таблицы (widgets.hovered.bg_fill) — тёмная, а не из светлой темы.
+        assert_eq!(style.visuals.widgets.hovered.bg_fill, Palette::dark().card_alt);
+        assert_eq!(style.visuals.panel_fill, Palette::dark().bg);
+
+        // 2. Системная тема уже светлая к моменту применения тёмной темы.
+        let ctx2 = egui::Context::default();
+        install_fonts(&ctx2);
+        let _ = ctx2.run(light_system.clone(), |_| {});
+        assert_eq!(ctx2.theme(), Theme::Light);
+        apply_theme(&ctx2, ThemeMode::Dark);
+        assert_eq!(ctx2.theme(), Theme::Dark);
+        let _ = ctx2.run(light_system, |_| {});
+        assert_eq!(ctx2.theme(), Theme::Dark);
+        assert_eq!(
+            ctx2.style().visuals.widgets.hovered.bg_fill,
+            Palette::dark().card_alt
+        );
+
+        // 3. Обратный случай: системная тема тёмная, тема программы светлая.
+        let ctx3 = egui::Context::default();
+        install_fonts(&ctx3);
+        apply_theme(&ctx3, ThemeMode::Light);
+        let _ = ctx3.run(dark_system.clone(), |_| {});
+        assert_eq!(ctx3.theme(), Theme::Light);
+        assert!(!ctx3.style().visuals.dark_mode);
+        assert_eq!(
+            ctx3.style().visuals.widgets.hovered.bg_fill,
+            Palette::light().card_alt
+        );
+        // 4. Переключение тем на лету: стиль всегда пишется в активный слот.
+        apply_theme(&ctx3, ThemeMode::Dark);
+        let _ = ctx3.run(dark_system, |_| {});
+        assert_eq!(ctx3.theme(), Theme::Dark);
+        assert_eq!(
+            ctx3.style().visuals.widgets.hovered.bg_fill,
+            Palette::dark().card_alt
+        );
     }
 }

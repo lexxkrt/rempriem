@@ -2,7 +2,7 @@
 ; Сборка: ISCC.exe installer\RemPriem.iss  (см. installer\build_installer.ps1)
 
 #define MyAppName "РемПриём"
-#define MyAppVersion "1.2.1"
+#define MyAppVersion "1.2.2"
 #define MyAppPublisher "Северный Ветер"
 #define MyAppExeName "RemPriem.exe"
 #define MyAppId "{{0C6078DE-E34B-4A51-848E-8748BFFC82D2}"
@@ -14,7 +14,7 @@ AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppCopyright=© 2026 {#MyAppPublisher}
-VersionInfoVersion=1.2.1.0
+VersionInfoVersion=1.2.2.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} — учёт приёма товаров в ремонт
 VersionInfoCopyright=© 2026 {#MyAppPublisher}

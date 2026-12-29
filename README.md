@@ -1,6 +1,6 @@
 # РемПриём
 
-**Разработчик: Северный Ветер** · версия 1.2.1 · © 2026
+**Разработчик: Северный Ветер** · версия 1.2.2 · © 2026
 
 Публичный репозиторий: **https://github.com/lexxkrt/rempriem** · релизы: https://github.com/lexxkrt/rempriem/releases
 
@@ -34,13 +34,13 @@
 
 ## Установка (установочный пакет)
 
-Готовый установочный пакет: **`dist\RemPriem-Setup-1.2.1.exe`** (издатель — «Северный Ветер», Inno Setup 7).
+Готовый установочный пакет: **`dist\RemPriem-Setup-1.2.2.exe`** (издатель — «Северный Ветер», Inno Setup 7).
 
 - Устанавливает «РемПриём» для текущего пользователя **без запроса прав администратора** (в `%LOCALAPPDATA%\Programs\RemPriem`).
 - Создаёт ярлыки в меню «Пуск»: «РемПриём», «Руководство пользователя» (PDF-инструкция) и «Удалить РемПриём»; по желанию — ярлык на рабочем столе (галочка на шаге выбора задач).
-- В «Установленных приложениях» Windows отображаются название «РемПриём», версия 1.2.1 и издатель «Северный Ветер».
+- В «Установленных приложениях» Windows отображаются название «РемПриём», версия 1.2.2 и издатель «Северный Ветер».
 - Удаление — через «Установленные приложения» или ярлык «Удалить РемПриём». Данные пользователя (`%LOCALAPPDATA%\RemPriem`: база, вложения, резервные копии) при удалении программы **не удаляются**.
-- Тихая установка: `RemPriem-Setup-1.2.1.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART` (можно указать `/DIR="папка"`, `/MERGETASKS="!desktopicon"`). Тихая деинсталляция: `<папка установки>\unins000.exe /VERYSILENT`.
+- Тихая установка: `RemPriem-Setup-1.2.2.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART` (можно указать `/DIR="папка"`, `/MERGETASKS="!desktopicon"`). Тихая деинсталляция: `<папка установки>\unins000.exe /VERYSILENT`.
 
 Сборка установщика: скрипт `installer\build_installer.ps1` (нужен установленный [Inno Setup 7](https://jrsoftware.org/isdl.php) и собранный `dist\RemPriem.exe`; путь к `ISCC.exe` можно передать параметром `-Iscc`).
 
@@ -51,7 +51,7 @@
 - **Установка:** установщик `RemPriem-Setup-X.Y.Z.exe` из ассетов релиза скачивается в `%LOCALAPPDATA%\RemPriem\updates` (с прогресс-баром и проверкой размера), затем кнопка **«Установить обновление»** запускает его и закрывает программу; мастер установки обновляет файлы, данные в `%LOCALAPPDATA%\RemPriem` сохраняются.
 - **Ручная проверка:** «Настройки» → «О программе» → «Обновления» → **«Проверить обновления»**; рядом — ссылка «Релизы на GitHub».
 - Если интернета нет или релизов ещё нет, показывается понятное сообщение, программа продолжает работать как обычно.
-- **Публикация новых версий:** поднимите **номер сборки — третью цифру версии** (`1.2.0` → `1.2.1`) в `Cargo.toml` (`version`) и в `installer\RemPriem.iss` (`MyAppVersion` и `VersionInfoVersion`), закоммитьте изменения, затем создайте тег вида `v1.2.1` и отправьте его в GitHub (`git tag v1.2.1 && git push origin v1.2.1`) — workflow `.github/workflows/release.yml` (GitHub Actions, Windows) сам соберёт `RemPriem.exe`, упакует установщик Inno Setup `RemPriem-Setup-1.2.1.exe` и опубликует релиз с вложениями `RemPriem-Setup-*.exe`, `RemPriem.exe`, `RemPriem-User-Guide.pdf`. Руководство пользователя при выпуске версий не пересобирается (в релиз входит актуальный PDF из `docs`). После этого установленные копии увидят обновление при следующем запуске.
+- **Публикация новых версий:** поднимите **номер сборки — третью цифру версии** (`1.2.1` → `1.2.2`) в `Cargo.toml` (`version`) и в `installer\RemPriem.iss` (`MyAppVersion` и `VersionInfoVersion`), закоммитьте изменения, затем создайте тег вида `v1.2.2` и отправьте его в GitHub (`git tag v1.2.2 && git push origin v1.2.2`) — workflow `.github/workflows/release.yml` (GitHub Actions, Windows) сам соберёт `RemPriem.exe`, упакует установщик Inno Setup `RemPriem-Setup-1.2.2.exe` и опубликует релиз с вложениями `RemPriem-Setup-*.exe`, `RemPriem.exe`, `RemPriem-User-Guide.pdf`. Руководство пользователя при выпуске версий не пересобирается (в релиз входит актуальный PDF из `docs`). После этого установленные копии увидят обновление при следующем запуске.
 
 ## Запуск без установки
 
@@ -127,7 +127,7 @@ cargo build --release
 
 Скрипт сборки `build.rs` с помощью `windres` (входит в MinGW-w64) встраивает в `RemPriem.exe` иконку и свойства файла: издатель «Северный Ветер», название «РемПриём», описание, версия (берётся из `Cargo.toml`), © 2026 «Северный Ветер».
 
-Установочный пакет: скопируйте `target\release\RemPriem.exe` в `dist\`, установите Inno Setup 7 и выполните `installer\build_installer.ps1` — результат появится в `dist\RemPriem-Setup-1.2.1.exe`. Скрипт установщика — `installer\RemPriem.iss`, иконка — `installer\rempriem.ico`.
+Установочный пакет: скопируйте `target\release\RemPriem.exe` в `dist\`, установите Inno Setup 7 и выполните `installer\build_installer.ps1` — результат появится в `dist\RemPriem-Setup-1.2.2.exe`. Скрипт установщика — `installer\RemPriem.iss`, иконка — `installer\rempriem.ico`.
 
 ## Структура проекта
 
@@ -136,7 +136,7 @@ docs/                руководство пользователя (PDF, HTML,
 build.rs             встраивание иконки и свойств файла (издатель «Северный Ветер», версия)
 installer/
   RemPriem.iss       скрипт установочного пакета (Inno Setup 7)
-  build_installer.ps1 сборка установщика в dist\RemPriem-Setup-1.2.1.exe
+  build_installer.ps1 сборка установщика в dist\RemPriem-Setup-1.2.2.exe
   rempriem.ico       иконка приложения, установщика и ярлыков
 src/
   main.rs            точка входа, окно, иконка, запуск eframe
@@ -158,5 +158,5 @@ src/
 .github/workflows/release.yml  CI: сборка и публикация релиза на GitHub по тегу v*
 assets/fonts/        шрифты Noto Sans (Regular, Medium, SemiBold, Bold)
 dist/RemPriem.exe    собранный релиз
-dist/RemPriem-Setup-1.2.1.exe  установочный пакет (издатель «Северный Ветер»)
+dist/RemPriem-Setup-1.2.2.exe  установочный пакет (издатель «Северный Ветер»)
 ```

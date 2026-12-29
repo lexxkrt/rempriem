@@ -1,6 +1,6 @@
 [package]
 name = "rempriem"
-version = "1.2.1"
+version = "1.2.2"
 edition = "2021"
 description = "РемПриём — учёт приёма товаров в ремонт"
 authors = ["Северный Ветер"]
