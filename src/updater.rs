@@ -80,6 +80,11 @@ pub fn latest_api_url() -> String {
     format!("https://api.github.com/repos/{GITHUB_REPO}/releases/latest")
 }
 
+/// Публичная Atom-лента релизов GitHub (не имеет ограничений API по числу запросов).
+pub fn releases_atom_url() -> String {
+    format!("https://github.com/{GITHUB_REPO}/releases.atom")
+}
+
 /// Разбирает версию вида «1.2.3» (допускается префикс v и суффикс -beta).
 pub fn parse_version(text: &str) -> Option<(u32, u32, u32)> {
     let s = text.trim();
@@ -188,27 +193,154 @@ fn agent() -> ureq::Agent {
         .build()
 }
 
-/// Запрашивает последний релиз с GitHub (синхронно, для фонового потока).
-pub fn fetch_latest_release() -> Result<ReleaseInfo, String> {
-    let url = latest_api_url();
-    let resp = agent()
-        .get(&url)
+enum FetchErr {
+    NotFound,
+    Other(String),
+}
+
+fn http_get(url: &str, accept: &str) -> Result<String, FetchErr> {
+    match agent()
+        .get(url)
         .set("User-Agent", USER_AGENT)
-        .set("Accept", "application/vnd.github+json")
+        .set("Accept", accept)
         .call()
-        .map_err(|e| match e {
-            ureq::Error::Status(404, _) => {
-                "На GitHub ещё нет опубликованных релизов.".to_string()
+    {
+        Ok(resp) => resp
+            .into_string()
+            .map_err(|e| FetchErr::Other(format!("Не удалось прочитать ответ сервера: {e}"))),
+        Err(ureq::Error::Status(404, _)) => Err(FetchErr::NotFound),
+        Err(ureq::Error::Status(code, _)) => {
+            Err(FetchErr::Other(format!("сервер обновлений вернул ошибку {code}")))
+        }
+        Err(other) => Err(FetchErr::Other(format!("нет связи с GitHub: {other}"))),
+    }
+}
+
+/// Запрашивает последний релиз с GitHub (синхронно, для фонового потока).
+///
+/// Основной канал — GitHub API `/releases/latest`. Если API недоступен или
+/// исчерпан лимит запросов для IP (ошибка 403), используется публичная
+/// Atom-лента релизов `releases.atom`, у которой таких ограничений нет.
+pub fn fetch_latest_release() -> Result<ReleaseInfo, String> {
+    match http_get(&latest_api_url(), "application/vnd.github+json") {
+        Ok(body) => parse_release_json(&body),
+        Err(FetchErr::NotFound) => Err("На GitHub ещё нет опубликованных релизов.".to_string()),
+        Err(FetchErr::Other(api_err)) => {
+            match http_get(&releases_atom_url(), "application/atom+xml, application/xml;q=0.9, */*;q=0.8")
+            {
+                Ok(atom) => parse_atom_release(&atom),
+                Err(FetchErr::NotFound) => {
+                    Err("На GitHub ещё нет опубликованных релизов.".to_string())
+                }
+                Err(FetchErr::Other(atom_err)) => {
+                    Err(format!("{api_err}; резервный канал: {atom_err}"))
+                }
             }
-            ureq::Error::Status(code, _) => {
-                format!("Сервер обновлений GitHub вернул ошибку {code}.")
-            }
-            other => format!("Не удалось связаться с GitHub: {other}"),
-        })?;
-    let body = resp
-        .into_string()
-        .map_err(|e| format!("Не удалось прочитать ответ сервера обновлений: {e}"))?;
-    parse_release_json(&body)
+        }
+    }
+}
+
+fn xml_unescape(text: &str) -> String {
+    text.replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&#x27;", "'")
+        .replace("&apos;", "'")
+        .replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+}
+
+fn strip_tags(html: &str) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut in_tag = false;
+    for ch in html.chars() {
+        match ch {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            _ if !in_tag => out.push(ch),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Превращает HTML-описание релиза (в XML-экранированном виде) в обычный текст.
+fn html_to_text(escaped_html: &str) -> String {
+    let mut s = xml_unescape(escaped_html).replace("\r\n", "\n");
+    for tag in [
+        "</p>", "</li>", "</h1>", "</h2>", "</h3>", "</h4>", "</div>", "</tr>", "<br>", "<br/>",
+        "<br />",
+    ] {
+        s = s.replace(tag, "\n");
+    }
+    let decoded = xml_unescape(&strip_tags(&s));
+    let mut lines: Vec<String> = Vec::new();
+    for line in decoded.lines() {
+        let cleaned = line.split_whitespace().collect::<Vec<_>>().join(" ");
+        if !cleaned.is_empty() {
+            lines.push(cleaned);
+        }
+    }
+    lines.join("\n")
+}
+
+/// Разбирает первый (самый свежий) релиз из Atom-ленты GitHub `releases.atom`.
+pub fn parse_atom_release(xml: &str) -> Result<ReleaseInfo, String> {
+    let start = xml
+        .find("<entry>")
+        .ok_or_else(|| "На GitHub ещё нет опубликованных релизов.".to_string())?;
+    let rest = &xml[start + "<entry>".len()..];
+    let end = rest.find("</entry>").unwrap_or(rest.len());
+    let entry = &rest[..end];
+
+    let tag_of = |name: &str| -> Option<String> {
+        let open = format!("<{name}");
+        let s = entry.find(&open)?;
+        let gt = entry[s..].find('>')? + s;
+        let close = format!("</{name}>");
+        let e = entry[gt..].find(&close)? + gt;
+        Some(entry[gt + 1..e].to_string())
+    };
+
+    let id = tag_of("id").ok_or_else(|| "В ленте релизов GitHub не найден номер версии.".to_string())?;
+    let tag = id.rsplit('/').next().unwrap_or("").trim().to_string();
+    let first_ok = tag
+        .chars()
+        .next()
+        .map(|c| c == 'v' || c == 'V' || c.is_ascii_digit())
+        .unwrap_or(false);
+    if tag.is_empty() || !first_ok {
+        return Err("Не удалось определить версию последнего релиза.".to_string());
+    }
+    let version = tag.strip_prefix(['v', 'V']).unwrap_or(&tag).to_string();
+    let name = xml_unescape(tag_of("title").unwrap_or_default().trim());
+    let published_at = tag_of("updated").unwrap_or_default().trim().to_string();
+    let notes = html_to_text(&tag_of("content").unwrap_or_default());
+    let html_url = entry
+        .find("rel=\"alternate\"")
+        .and_then(|p| {
+            let sub = &entry[p..];
+            let h = sub.find("href=\"")? + 6;
+            let e = sub[h..].find('"')? + h;
+            Some(xml_unescape(&sub[h..e]))
+        })
+        .unwrap_or_else(|| format!("https://github.com/{GITHUB_REPO}/releases/tag/{tag}"));
+    let asset_name = format!("RemPriem-Setup-{version}.exe");
+    let asset_url = format!(
+        "https://github.com/{GITHUB_REPO}/releases/download/{tag}/{asset_name}"
+    );
+    Ok(ReleaseInfo {
+        version,
+        tag,
+        name,
+        notes,
+        html_url,
+        published_at,
+        asset_name: Some(asset_name),
+        asset_url: Some(asset_url),
+        asset_size: None,
+    })
 }
 
 /// Папка для скачанных обновлений.
@@ -373,5 +505,65 @@ mod tests {
         assert!(parse_release_json(r#"{"name": "без тега"}"#).is_err());
         assert_eq!(format_size(8_842_000), "8,4 МБ");
         assert_eq!(format_size(500), "1 КБ");
+    }
+
+    #[test]
+    fn atom_release_parsing() {
+        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Release notes from rempriem</title>
+  <entry>
+    <id>tag:github.com,2008:Repository/1516124876/v1.2.0</id>
+    <updated>2026-12-29T05:28:27Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/lexxkrt/rempriem/releases/tag/v1.2.0"/>
+    <title>РемПриём v1.2.0</title>
+    <content type="html">&lt;p&gt;Что нового:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Исправлена &lt;strong&gt;ошибка&lt;/strong&gt; печати&lt;/li&gt;
+&lt;li&gt;Ускорена загрузка&lt;/li&gt;
+&lt;/ul&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/1516124876/v1.1.0</id>
+    <updated>2026-12-01T00:00:00Z</updated>
+    <title>Старый релиз</title>
+  </entry>
+</feed>"#;
+        let info = parse_atom_release(xml).unwrap();
+        assert_eq!(info.version, "1.2.0");
+        assert_eq!(info.tag, "v1.2.0");
+        assert_eq!(info.name, "РемПриём v1.2.0");
+        assert!(info.notes.contains("Что нового:"));
+        assert!(info.notes.contains("Исправлена ошибка печати"));
+        assert!(info.notes.contains("Ускорена загрузка"));
+        assert!(!info.notes.contains("Старый релиз"));
+        assert_eq!(
+            info.html_url,
+            "https://github.com/lexxkrt/rempriem/releases/tag/v1.2.0"
+        );
+        assert_eq!(info.asset_name.as_deref(), Some("RemPriem-Setup-1.2.0.exe"));
+        assert_eq!(
+            info.asset_url.as_deref(),
+            Some("https://github.com/lexxkrt/rempriem/releases/download/v1.2.0/RemPriem-Setup-1.2.0.exe")
+        );
+        assert_eq!(info.published_at, "2026-12-29T05:28:27Z");
+        assert!(parse_atom_release("<feed></feed>").is_err());
+    }
+
+    #[test]
+    #[ignore = "сетевой тест: обращается к GitHub и скачивает установщик из последнего релиза"]
+    fn live_check_and_download_latest_release() {
+        let info = fetch_latest_release().expect("последний релиз должен определяться");
+        assert!(!info.version.is_empty());
+        let ctx = Context::default();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let path = download_update(&info, &tx, &ctx).expect("установщик должен скачаться");
+        let len = std::fs::metadata(&path).unwrap().len();
+        assert!(len > 1_000_000, "файл обновления слишком маленький: {len}");
+        if let Some(expected) = info.asset_size {
+            assert_eq!(len, expected);
+        }
+        let progress_msgs = rx.try_iter().count();
+        assert!(progress_msgs > 0);
     }
 }
