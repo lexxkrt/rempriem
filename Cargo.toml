@@ -1,0 +1,30 @@
+[package]
+name = "rempriem"
+version = "1.0.0"
+edition = "2021"
+description = "РемПриём — учёт приёма товаров в ремонт"
+authors = ["Северный Ветер"]
+
+[[bin]]
+name = "RemPriem"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow"] }
+egui_extras = "0.31.1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rfd = "0.15"
+ttf-parser = "0.25"
+flate2 = "1"
+ureq = { version = "2.12", default-features = false, features = ["tls", "gzip"] }
+windows-sys = { version = "0.59", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_Globalization"] }
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
