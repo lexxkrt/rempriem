@@ -2972,9 +2972,7 @@ mod tests {
         // В других статусах (даже если заявка на доставку заполнена) — только квитанция.
         for status in [
             DocStatus::Accepted,
-            DocStatus::Diagnostics,
             DocStatus::Repair,
-            DocStatus::WaitingParts,
             DocStatus::Ready,
             DocStatus::Issued,
             DocStatus::Canceled,

@@ -40,9 +40,37 @@ BEGIN
 END
 "#;
 
+/// Подставляет версию из Cargo.toml (`CARGO_PKG_VERSION`) в ресурс VERSIONINFO.
+fn render_res_rc(version: &str) -> String {
+    let nums: Vec<u32> = version
+        .split(['.', '-', '+'])
+        .take(3)
+        .map(|p| p.parse::<u32>().unwrap_or(0))
+        .collect();
+    let (a, b, c) = (
+        nums.first().copied().unwrap_or(0),
+        nums.get(1).copied().unwrap_or(0),
+        nums.get(2).copied().unwrap_or(0),
+    );
+    RES_RC
+        .replace("FILEVERSION 1,0,0,0", &format!("FILEVERSION {a},{b},{c},0"))
+        .replace("PRODUCTVERSION 1,0,0,0", &format!("PRODUCTVERSION {a},{b},{c},0"))
+        .replace(
+            "VALUE \"FileVersion\", \"1.0.0.0\"",
+            &format!("VALUE \"FileVersion\", \"{a}.{b}.{c}.0\""),
+        )
+        .replace(
+            "VALUE \"ProductVersion\", \"1.0.0\"",
+            &format!("VALUE \"ProductVersion\", \"{version}\""),
+        )
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=installer/rempriem.ico");
     println!("cargo:rerun-if-changed=build.rs");
+    println!("cargo:rerun-if-changed=Cargo.toml");
+    let version = std::env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.0.0".to_string());
+    let res_rc = render_res_rc(&version);
 
     let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let target_env = std::env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
@@ -66,7 +94,7 @@ fn main() {
         eprintln!("Не удалось создать папку target: {err}");
         std::process::exit(1);
     }
-    if let Err(err) = fs::write(&rc_abs, RES_RC) {
+    if let Err(err) = fs::write(&rc_abs, res_rc) {
         eprintln!("Не удалось записать файл ресурсов {}: {err}", rc_abs.display());
         std::process::exit(1);
     }

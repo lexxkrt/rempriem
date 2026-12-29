@@ -1503,7 +1503,7 @@ impl App {
                 self.doc_search.clear();
                 self.push_toast(
                     ToastKind::Success,
-                    "Демо-данные загружены: 4 клиента и 8 документов приёма",
+                    "Демо-данные загружены: 4 клиента и 7 документов приёма",
                 );
             }
             Err(err) => self.push_toast(ToastKind::Error, err),
@@ -1885,8 +1885,13 @@ impl App {
                 // Переключатель темы находится на странице «Настройки».
                 ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
+                    let short_version = updater::CURRENT_VERSION
+                        .split('.')
+                        .take(2)
+                        .collect::<Vec<_>>()
+                        .join(".");
                     ui.label(
-                        RichText::new("РемПриём 1.0 · SQLite")
+                        RichText::new(format!("РемПриём {short_version} · SQLite"))
                             .font(font_regular(11.0))
                             .color(p.faint),
                     );

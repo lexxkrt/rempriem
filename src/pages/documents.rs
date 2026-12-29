@@ -25,11 +25,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         .filter(|d| {
             matches!(
                 d.doc.status,
-                DocStatus::PickupRequested
-                    | DocStatus::Accepted
-                    | DocStatus::Diagnostics
-                    | DocStatus::Repair
-                    | DocStatus::WaitingParts
+                DocStatus::PickupRequested | DocStatus::Accepted | DocStatus::Repair
             )
         })
         .count();

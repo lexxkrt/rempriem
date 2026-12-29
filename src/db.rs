@@ -180,6 +180,12 @@ fn migrate_documents(conn: &Connection) -> rusqlite::Result<()> {
             "UPDATE documents SET diagnostics_date = due_date WHERE diagnostics_date IS NULL",
         )?;
     }
+    // В версии 1.1.0 статусы «Диагностика» и «Ждём запчасти» удалены: документы
+    // из них переводим в ближайшие оставшиеся статусы («Принят» и «В ремонте»).
+    conn.execute_batch(
+        "UPDATE documents SET status = 'accepted' WHERE status = 'diagnostics';
+         UPDATE documents SET status = 'repair' WHERE status = 'waiting_parts';",
+    )?;
     Ok(())
 }
 
@@ -1117,7 +1123,7 @@ impl Database {
                 is_warranty: true,
                 sale_offset: -150,
                 warranty_months: 12,
-                status: DocStatus::WaitingParts,
+                status: DocStatus::Repair,
                 notes: "Заказан клапан подачи воды, поставка ожидается в течение недели.",
                 pickup: false,
             },
@@ -1177,25 +1183,6 @@ impl Database {
                 warranty_months: 12,
                 status: DocStatus::Accepted,
                 notes: "Принят сегодня, клиент ожидает звонка после диагностики.",
-                pickup: false,
-            },
-            DemoDoc {
-                client_id: c4,
-                item: "Микроволновая печь Samsung ME83KRW-1",
-                serial: "0CKV400012",
-                completeness: "Микроволновая печь, стеклянный поддон, роликовая подставка",
-                defect: "Не нагревает, гудит при включении",
-                condition: "Чистая, без повреждений",
-                accepted_offset: -2,
-                cost: 1500.0,
-                extra: 0.0,
-                extra_name: "",
-                prepay: 0.0,
-                is_warranty: false,
-                sale_offset: 0,
-                warranty_months: 12,
-                status: DocStatus::Diagnostics,
-                notes: "Проводится диагностика магнетрона.",
                 pickup: false,
             },
             DemoDoc {
@@ -1433,7 +1420,7 @@ mod tests {
         db.seed_demo().unwrap();
         assert_eq!(db.list_clients().unwrap().len(), 4);
         let docs = db.list_documents().unwrap();
-        assert_eq!(docs.len(), 8);
+        assert_eq!(docs.len(), 7);
         assert!(db.seed_demo().is_err());
         // В демо-данных представлены все статусы документов.
         let statuses: std::collections::HashSet<DocStatus> =
@@ -1682,13 +1669,17 @@ mod tests {
                  CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
                  INSERT INTO clients (full_name, created_at, updated_at) VALUES ('Старый Клиент', '2026-01-01', '2026-01-01');
                  INSERT INTO documents (number, accepted_at, client_id, item_name, due_date, estimated_cost, prepayment, status, created_at, updated_at)
-                 VALUES ('2025-0001', '2026-01-10', 1, 'Старый ноутбук', '2026-01-17', 3000, 500, 'repair', '2026-01-10', '2026-01-10');",
+                 VALUES ('2025-0001', '2026-01-10', 1, 'Старый ноутбук', '2026-01-17', 3000, 500, 'repair', '2026-01-10', '2026-01-10');
+                 INSERT INTO documents (number, accepted_at, client_id, item_name, status, created_at, updated_at)
+                 VALUES ('2025-0002', '2026-01-08', 1, 'Старый телефон', 'diagnostics', '2026-01-08', '2026-01-08');
+                 INSERT INTO documents (number, accepted_at, client_id, item_name, status, created_at, updated_at)
+                 VALUES ('2025-0003', '2026-01-09', 1, 'Старый планшет', 'waiting_parts', '2026-01-09', '2026-01-09');",
             )
             .unwrap();
         }
         let db = Database::open(&db_path).unwrap();
         let docs = db.list_documents().unwrap();
-        assert_eq!(docs.len(), 1);
+        assert_eq!(docs.len(), 3);
         let d = &docs[0].doc;
         assert_eq!(d.number, "2025-0001");
         // Старая «плановая готовность» становится датой диагностики.
@@ -1703,13 +1694,18 @@ mod tests {
         assert_eq!(d.pickup_date, None);
         assert!(d.extra_items.is_empty());
         assert_eq!(d.issued_at, None);
+        // Удалённые статусы из старых баз переводятся в ближайшие оставшиеся.
+        let diag = docs.iter().find(|x| x.doc.number == "2025-0002").unwrap();
+        assert_eq!(diag.doc.status, DocStatus::Accepted);
+        let parts = docs.iter().find(|x| x.doc.number == "2025-0003").unwrap();
+        assert_eq!(parts.doc.status, DocStatus::Repair);
         // Новые записи после миграции сохраняются без ошибок.
         let mut doc = sample_doc(1, "2026-0001");
         doc.is_warranty = true;
         doc.sale_date = Some("2025-06-01".into());
         doc.warranty_end_date = Some("2026-06-01".into());
         db.insert_document(&doc).unwrap();
-        assert_eq!(db.list_documents().unwrap().len(), 2);
+        assert_eq!(db.list_documents().unwrap().len(), 4);
         let _ = fs::remove_dir_all(&dir);
     }
 

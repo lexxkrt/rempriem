@@ -138,9 +138,7 @@ impl Palette {
             match status {
                 DocStatus::PickupRequested => (rgb(0x5FD4E8), rgb(0x12303A)),
                 DocStatus::Accepted => (rgb(0x7AB8FF), rgb(0x172B45)),
-                DocStatus::Diagnostics => (rgb(0xB9A2FF), rgb(0x2A2348)),
                 DocStatus::Repair => (rgb(0xF7BC5C), rgb(0x3A2E18)),
-                DocStatus::WaitingParts => (rgb(0xFF9D66), rgb(0x3E2619)),
                 DocStatus::Ready => (rgb(0x4ADE9C), rgb(0x14352A)),
                 DocStatus::Issued => (rgb(0xA7B3C7), rgb(0x242B38)),
                 DocStatus::Canceled => (rgb(0xFF8A95), rgb(0x3F2027)),
@@ -149,9 +147,7 @@ impl Palette {
             match status {
                 DocStatus::PickupRequested => (rgb(0x0E7490), rgb(0xDFF3F7)),
                 DocStatus::Accepted => (rgb(0x1A67C4), rgb(0xE4F0FC)),
-                DocStatus::Diagnostics => (rgb(0x6444C8), rgb(0xEFEAFC)),
                 DocStatus::Repair => (rgb(0xA96507), rgb(0xFBF0D9)),
-                DocStatus::WaitingParts => (rgb(0xBC5415), rgb(0xFCEBDD)),
                 DocStatus::Ready => (rgb(0x0F7F55), rgb(0xE0F4EB)),
                 DocStatus::Issued => (rgb(0x4E5D75), rgb(0xEDF0F5)),
                 DocStatus::Canceled => (rgb(0xC83242), rgb(0xFBE6E8)),

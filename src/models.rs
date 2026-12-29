@@ -89,9 +89,7 @@ pub enum DocStatus {
     /// Оформлена заявка на доставку (забор) техники у клиента.
     PickupRequested,
     Accepted,
-    Diagnostics,
     Repair,
-    WaitingParts,
     Ready,
     Issued,
     Canceled,
@@ -104,12 +102,10 @@ impl Default for DocStatus {
 }
 
 impl DocStatus {
-    pub const ALL: [DocStatus; 8] = [
+    pub const ALL: [DocStatus; 6] = [
         Self::PickupRequested,
         Self::Accepted,
-        Self::Diagnostics,
         Self::Repair,
-        Self::WaitingParts,
         Self::Ready,
         Self::Issued,
         Self::Canceled,
@@ -119,9 +115,7 @@ impl DocStatus {
         match self {
             Self::PickupRequested => "pickup_requested",
             Self::Accepted => "accepted",
-            Self::Diagnostics => "diagnostics",
             Self::Repair => "repair",
-            Self::WaitingParts => "waiting_parts",
             Self::Ready => "ready",
             Self::Issued => "issued",
             Self::Canceled => "canceled",
@@ -131,9 +125,10 @@ impl DocStatus {
     pub fn from_db(value: &str) -> Self {
         match value {
             "pickup_requested" => Self::PickupRequested,
-            "diagnostics" => Self::Diagnostics,
-            "repair" => Self::Repair,
-            "waiting_parts" => Self::WaitingParts,
+            // Статусы прежних версий: «Диагностика» → «Принят», «Ждём запчасти» → «В ремонте»
+            // (в базе они также переводятся миграцией при открытии).
+            "diagnostics" => Self::Accepted,
+            "repair" | "waiting_parts" => Self::Repair,
             "ready" => Self::Ready,
             "issued" => Self::Issued,
             "canceled" => Self::Canceled,
@@ -145,9 +140,7 @@ impl DocStatus {
         match self {
             Self::PickupRequested => "Оформлена заявка",
             Self::Accepted => "Принят",
-            Self::Diagnostics => "Диагностика",
             Self::Repair => "В ремонте",
-            Self::WaitingParts => "Ждём запчасти",
             Self::Ready => "Готов к выдаче",
             Self::Issued => "Выдан",
             Self::Canceled => "Отменён",
@@ -1361,9 +1354,7 @@ mod tests {
         for status in [
             DocStatus::PickupRequested,
             DocStatus::Accepted,
-            DocStatus::Diagnostics,
             DocStatus::Repair,
-            DocStatus::WaitingParts,
             DocStatus::Issued,
             DocStatus::Canceled,
         ] {
@@ -1372,6 +1363,22 @@ mod tests {
             d.client_informed_at = None;
             assert!(!ready_not_informed(&d), "статус {:?}", status);
         }
+    }
+
+    #[test]
+    fn statuses_are_six_and_legacy_values_map_to_remaining() {
+        assert_eq!(DocStatus::ALL.len(), 6);
+        let labels: Vec<&str> = DocStatus::ALL.iter().map(|s| s.label()).collect();
+        assert_eq!(
+            labels,
+            ["Оформлена заявка", "Принят", "В ремонте", "Готов к выдаче", "Выдан", "Отменён"]
+        );
+        for status in DocStatus::ALL {
+            assert_eq!(DocStatus::from_db(status.as_str()), status);
+        }
+        // Значения удалённых статусов из старых баз не теряются и не сбрасываются в «Принят» без нужды.
+        assert_eq!(DocStatus::from_db("diagnostics"), DocStatus::Accepted);
+        assert_eq!(DocStatus::from_db("waiting_parts"), DocStatus::Repair);
     }
 
     #[test]
