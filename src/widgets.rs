@@ -456,7 +456,7 @@ pub fn select<T: Copy + PartialEq>(
     let base_id = ui.make_persistent_id(("select", id_salt));
     let popup_id = base_id.with("popup");
     let width = ui.available_width().max(80.0);
-    let height = crate::theme::dp(40.5, 34.0);
+    let height = picker_height();
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, height), Sense::click());
     let resp = resp.on_hover_cursor(CursorIcon::PointingHand);
     let open = ui.memory(|m| m.is_popup_open(popup_id));
@@ -667,7 +667,7 @@ pub fn date_input(
             let gap_x = crate::theme::dp(6.0, 4.0);
             ui.spacing_mut().item_spacing.x = gap_x;
             let btn_w = crate::theme::dp(40.0, 34.0);
-            let btn_h = crate::theme::dp(40.5, 34.0);
+            let btn_h = picker_height();
             // desired_width у TextEdit — это ширина текстовой области без полей (12+12),
             // поэтому вычитаем и их, чтобы поле вместе с кнопкой точно влезло в колонку.
             let margin_x = if crate::theme::compact() { 16.0_f32 } else { 24.0_f32 };
@@ -986,6 +986,62 @@ fn calendar_ui(ui: &mut Ui, p: &Palette, view_id: Id, value: &mut String) -> boo
     );
     ui.memory_mut(|m| m.data.insert_temp(view_id, view));
     picked
+}
+
+// ---------------------------------------------------------------------------
+// Поля только для чтения и согласованные высоты
+// ---------------------------------------------------------------------------
+
+/// Высота стандартного однострочного поля ввода (как у `text_input`):
+/// высота строки шрифта плюс вертикальные внутренние поля. Нужна, чтобы поля
+/// только для чтения (итоги, авто-значения) стояли с полями ввода на одной линии.
+pub fn input_height(ui: &Ui) -> f32 {
+    let font = font_regular(14.0);
+    let pad = crate::theme::pad_xy(12, 10);
+    ui.fonts(|f| f.row_height(&font)) + (pad.top + pad.bottom) as f32
+}
+
+/// Высота «высоких» полей строки: выпадающего списка, кнопки календаря и
+/// поля-значения даты. В обычном режиме 40.5, в компактном — пропорционально меньше.
+pub fn picker_height() -> f32 {
+    crate::theme::dp(40.5, 32.8)
+}
+
+/// Поле только для чтения (итог, авто-значение): рисуется с той же высотой и
+/// отступами текста, что и поле ввода, поэтому стоит с ним на одной линии.
+#[allow(clippy::too_many_arguments)]
+pub fn readonly_field(
+    ui: &mut Ui,
+    text: &str,
+    font: FontId,
+    color: Color32,
+    height: f32,
+    fill: Color32,
+    stroke: Color32,
+    radius: u8,
+) -> Response {
+    let pad = crate::theme::pad_xy(12, 10);
+    let width = ui.available_width().max(20.0);
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
+    if ui.is_rect_visible(rect) {
+        let painter = ui.painter();
+        painter.rect(
+            rect,
+            CornerRadius::same(radius),
+            fill,
+            Stroke::new(1.0_f32, stroke),
+            StrokeKind::Inside,
+        );
+        let clip = rect.shrink2(Vec2::new(2.0, 0.0)).intersect(ui.clip_rect());
+        painter.with_clip_rect(clip).text(
+            egui::pos2(rect.left() + pad.left as f32, rect.center().y - 0.5),
+            egui::Align2::LEFT_CENTER,
+            text,
+            font,
+            color,
+        );
+    }
+    response
 }
 
 /// Поле с подписью сверху. Возвращает Response самого поля ввода.

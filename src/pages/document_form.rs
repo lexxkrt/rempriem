@@ -198,7 +198,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                         "Если указан на корпусе или в документах",
                     );
                     cols[1].vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 6.0;
+                        ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
                         widgets::field_text(
                             ui,
                             &p,
@@ -380,21 +380,19 @@ pub fn show(app: &mut App, ui: &mut Ui) {
 // Вспомогательные элементы
 // ---------------------------------------------------------------------------
 
-/// Неактивное на вид, но контрастное поле только для чтения (авто-значения, «0 ₽ по гарантии»).
+/// Неактивное на вид, но контрастное поле только для чтения (авто-дата и т. п.).
+/// По высоте совпадает с кнопкой календаря и выпадающим списком, чтобы стоять с ними на одной линии.
 fn readonly_box(ui: &mut Ui, p: &Palette, text: &str, color: Color32) {
-    Frame::NONE
-        .fill(p.input)
-        .stroke(Stroke::new(1.0_f32, p.border))
-        .corner_radius(CornerRadius::same(6))
-        .inner_margin(crate::theme::pad_xy(12, 10))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.add(
-                Label::new(RichText::new(text).font(font_regular(14.0)).color(color))
-                    .selectable(false)
-                    .truncate(),
-            );
-        });
+    widgets::readonly_field(
+        ui,
+        text,
+        font_regular(14.0),
+        color,
+        widgets::picker_height(),
+        p.input,
+        p.border,
+        6,
+    );
 }
 
 /// Дата с флажком «вручную»: без флажка значение рассчитывается автоматически.
@@ -409,7 +407,7 @@ fn date_with_manual_field(
     auto_hint: &str,
 ) {
     ui.vertical(|ui| {
-        ui.spacing_mut().item_spacing.y = 6.0;
+        ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 3.0;
             ui.label(RichText::new(label).font(font_medium(12.5)).color(p.muted));
@@ -455,7 +453,7 @@ fn date_field(
     hint: &str,
 ) {
     ui.vertical(|ui| {
-        ui.spacing_mut().item_spacing.y = 6.0;
+        ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
         widgets::form_label(ui, p, label, required);
         widgets::date_input(ui, p, id_salt, value, hint);
     });
@@ -887,7 +885,7 @@ fn document_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState, diagnostics_
                 &format!("рассчитывается: приём + {diagnostics_days} дн."),
             );
             cols[1].vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 6.0;
+                ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
                 widgets::form_label(ui, p, "Статус", false);
                 let options: Vec<widgets::SelectOption<DocStatus>> = DocStatus::ALL
                     .iter()
@@ -1003,7 +1001,7 @@ fn informing_panel(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
             ui.add_space(crate::theme::vs(8.0));
             ui.columns(2, |cols| {
                 cols[0].vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 6.0;
+                    ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
                     widgets::form_label(ui, p, "Дата информирования", false);
                     let resp = widgets::date_input(
                         ui,
@@ -1032,7 +1030,7 @@ fn informing_panel(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
                     );
                 });
                 cols[1].vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 6.0;
+                    ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
                     widgets::form_label(ui, p, "Действие", false);
                     if form.client_informed {
                         if ui
@@ -1112,7 +1110,7 @@ fn warranty_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
             ui.add_space(crate::theme::vs(12.0));
             ui.columns(3, |cols| {
                 cols[0].vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 6.0;
+                    ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
                     date_field(
                         ui,
                         p,
@@ -1129,7 +1127,7 @@ fn warranty_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
                     );
                 });
                 cols[1].vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 6.0;
+                    ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
                     widgets::form_label(ui, p, "Срок гарантии, мес.", true);
                     widgets::text_input(
                         ui,
@@ -1320,7 +1318,7 @@ fn pickup_card(
             ui.add_space(crate::theme::vs(12.0));
             ui.columns(3, |cols| {
                 cols[0].vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 6.0;
+                    ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
                     ui.horizontal(|ui| {
                         widgets::form_label(ui, p, "Адрес забора", true);
                         if let Some(addr) = client_address {
@@ -1352,7 +1350,7 @@ fn pickup_card(
                     );
                 });
                 cols[1].vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 6.0;
+                    ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
                     date_field(
                         ui,
                         p,
@@ -1369,7 +1367,7 @@ fn pickup_card(
                     );
                 });
                 cols[2].vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 6.0;
+                    ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
                     widgets::form_label(ui, p, "Время забора", false);
                     widgets::text_input(
                         ui,
@@ -1388,7 +1386,7 @@ fn pickup_card(
             ui.add_space(crate::theme::vs(10.0));
             ui.columns(2, |cols| {
                 cols[0].vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 6.0;
+                    ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
                     widgets::form_label(ui, p, "Экспедитор", false);
                     let resp = widgets::text_input(
                         ui,
@@ -1532,10 +1530,21 @@ fn cost_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
         ui.add_space(crate::theme::vs(10.0));
         ui.columns(3, |cols| {
             cols[0].vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 6.0;
+                ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
                 widgets::form_label(ui, p, "Стоимость ремонта, ₽", false);
                 if form.is_warranty {
-                    readonly_box(ui, p, "0 ₽ — по гарантии", p.accent);
+                    // Та же высота и отступы текста, что у поля ввода «Предоплата».
+                    let h = widgets::input_height(ui);
+                    widgets::readonly_field(
+                        ui,
+                        "0 ₽ — по гарантии",
+                        font_regular(14.0),
+                        p.accent,
+                        h,
+                        p.input,
+                        p.border,
+                        6,
+                    );
                 } else {
                     widgets::text_input(ui, p, "doc_cost", &mut form.cost_text, "0");
                 }
@@ -1559,19 +1568,23 @@ fn cost_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
                 "0",
             );
             cols[2].vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 6.0;
+                ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
                 widgets::form_label(ui, p, "К оплате при выдаче", false);
-                Frame::NONE
-                    .fill(p.accent_soft)
-                    .stroke(Stroke::new(1.0_f32, mix(p.accent_soft, p.accent, 0.35)))
-                    .corner_radius(CornerRadius::same(8))
-                    .inner_margin(crate::theme::pad_xy(12, 10))
-                    .show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        let text = balance.clone().unwrap_or_else(|| "—".to_string());
-                        let color = if balance.is_some() { p.accent } else { p.faint };
-                        ui.label(RichText::new(text).font(font_semibold(14.0)).color(color));
-                    });
+                let text = balance.clone().unwrap_or_else(|| "—".to_string());
+                let color = if balance.is_some() { p.accent } else { p.faint };
+                // Итог рисуется ровно той же высоты и с теми же отступами, что поля ввода
+                // слева, поэтому все три колонки стоят на одной линии и одного размера.
+                let h = widgets::input_height(ui);
+                widgets::readonly_field(
+                    ui,
+                    &text,
+                    font_semibold(14.0),
+                    color,
+                    h,
+                    p.accent_soft,
+                    mix(p.accent_soft, p.accent, 0.35),
+                    8,
+                );
             });
         });
 
@@ -1748,7 +1761,7 @@ fn issue_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
         ui.add_space(crate::theme::vs(10.0));
         ui.columns(2, |cols| {
             cols[0].vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 6.0;
+                ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
                 date_field(
                     ui,
                     p,
@@ -1767,7 +1780,7 @@ fn issue_card(ui: &mut Ui, p: &Palette, form: &mut DocFormState) {
                 );
             });
             cols[1].vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 6.0;
+                ui.spacing_mut().item_spacing.y = crate::theme::vs(6.0);
                 widgets::form_label(ui, p, "Печать документа о выдаче", false);
                 ui.add(
                     Label::new(
